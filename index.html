@@ -3,371 +3,496 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tapete rolante com PLC M221</title>
+<title>Simulador 3D portão corrediço</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: caderno de projeto de um formando de automação: prático, medidas reais, peças que se compram
-   IDEA: a maquete de oficina, vista em 3D, a funcionar como o PLC a vai comandar
-   PICTURE: tapete de 90 cm em perfil de alumínio, rolos de PVC, sensores, desviador e quadro com o M221
-   COLOUR and TYPE: alumínio, tela preta, PVC cinzento, verde Schneider-ish evitado; acento laranja de segurança; Archivo
-   LAYOUT: palco 3D grande com painel de comando e mapa de E/S ao lado; abaixo lista de material e ligações */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f2f4f6,#171b21);--ink:light-dark(#15191e,#e9ecef);--mute:light-dark(#566170,#9aa5b1);--line:light-dark(#d5dbe1,#2a323c);--acc:light-dark(#d9480f,#ff8a3d);--go:light-dark(#2b8a3e,#51cf66);--stop:light-dark(#c92a2a,#ff6b6b);--stage:#1a1f26}
+/* VOICE: oficina de automação — técnico, direto, para a aula.
+   IDEA: a maquete em cima da bancada, com o quadro elétrico ao lado e a botoneira; o aluno roda à volta como se estivesse na oficina.
+   PICTURE: cena 3D orbitável (portão, pilares, carril, motores, quadro com TM221, carro).
+   COLOUR and TYPE: cinza aço + amarelo de segurança só em avisos; verde/vermelho dos botões; Barlow / Barlow Condensed.
+   LAYOUT: cena grande em cima; por baixo botoneira, regulações, GRAFCET, I/O e registo. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#15181c);--panel:light-dark(#ffffff,#1e2228);--ink:light-dark(#1b1f24,#e7eaee);--mute:light-dark(#5d6670,#9aa3ad);--line:light-dark(#d6dbe0,#2f353d);--yel:#f2b705;--grn:#1f9d55;--red:#d62828;--blu:#2364aa}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:32px;margin-bottom:12px}h3{font-size:18px;margin-bottom:8px}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-header.band{padding-bottom:18px}header p{max-width:70ch;color:var(--mute);font-size:17px;margin:10px 0 0}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
-.fig{position:relative;min-height:600px;background:var(--stage);border-radius:14px;overflow:hidden}
-.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.views{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
-.views button{background:rgba(12,15,19,.75);color:#fff;border-color:rgba(255,255,255,.2)}
-.views button[aria-pressed=true]{background:#fff;color:#111}
-.hint{position:absolute;right:12px;bottom:10px;color:#8b97a4;font-size:13px;pointer-events:none}
-.lbl{position:absolute;left:0;top:0;pointer-events:none;font:600 12.5px Archivo,sans-serif;color:#fff;white-space:nowrap;background:rgba(10,13,17,.74);border-left:3px solid var(--c,#ff8a3d);padding:2px 7px;border-radius:0 5px 5px 0;transform:translate(-9999px,0)}
-.lbl::before{content:"";position:absolute;left:-7px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--c,#ff8a3d)}
-.fallback{position:absolute;inset:0;display:none;place-items:center;color:#cdd5dd;padding:24px;text-align:center}
-.panel{display:flex;flex-direction:column;gap:12px}
-.box{background:var(--card);border-radius:14px;padding:14px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{font:500 15px Archivo,sans-serif;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--mute)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.bgo{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}.bst{background:var(--stop);border-color:var(--stop);color:#fff;font-weight:600}
-.bes{background:#ffd43b;border-color:#e0a800;color:#7a0000;font-weight:700}.bes[aria-pressed=true]{background:#c92a2a;color:#fff;border-color:#c92a2a}
-.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.cnt b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.cnt span{font-size:13px;color:var(--mute)}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
-.io td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.led{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--line);vertical-align:-1px}.led.on{background:var(--go);box-shadow:0 0 6px var(--go)}.led.out.on{background:var(--acc);box-shadow:0 0 6px var(--acc)}
-label.sl{display:block;font-weight:500}label.sl span{float:right;color:var(--mute)}
-input[type=range]{width:100%;height:40px;accent-color:var(--acc);margin:0}
-.small{font-size:13px;color:var(--mute);margin:0}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-.note{border-left:4px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0 0;max-width:80ch}
-.scroll{overflow-x:auto}
-@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.fig{min-height:440px}.hint{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12px}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.band{padding:clamp(14px,3vw,32px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>Tapete rolante de 90 cm com separação de peças, comandado por um M221</h1>
-  <p>Proposta para o projeto final de curso, feita com componentes fáceis de encontrar: perfil de alumínio, rolos de tubo de PVC, motorredutor de 24 V e sensores industriais. Carregue em “Marcha” e veja o sensor indutivo detetar as peças metálicas e o desviador mandá-las para a caixa lateral.</p>
-</div></header>
-
-<div class="main">
-  <div class="fig" id="stage">
-    <div class="views" id="views"><button data-v="geral" aria-pressed="true">Geral</button><button data-v="motor">Rolo motor</button><button data-v="sens">Sensores</button><button data-v="desv">Desviador</button><button data-v="quadro">Quadro</button></div>
-    <div class="hint">Arraste para rodar · roda do rato para zoom</div>
-    <div class="fallback" id="fb">O navegador não conseguiu iniciar o 3D (WebGL). Experimente outro navegador.</div>
-  </div>
-  <aside class="panel">
-    <div class="box"><h3>Botoneira</h3>
-      <div class="row"><button class="bgo" id="bStart">Marcha</button><button class="bst" id="bStop">Paragem</button><button class="bes" id="bEs" aria-pressed="false">Emergência</button></div>
-      <p class="small" id="state" style="margin-top:8px">Parado. Pronto a arrancar.</p></div>
-    <div class="box"><div class="cnt"><div><b id="cM">0</b><span>metálicas</span></div><div><b id="cP">0</b><span>plásticas</span></div><div><b id="cT">0</b><span>total</span></div></div></div>
-    <div class="box"><h3>Entradas e saídas do M221</h3><table class="io" id="io"></table></div>
-    <div class="box">
-      <div class="row" style="margin-bottom:8px"><button id="hT" aria-pressed="true">Em cima da mesa (20 cm)</button><button id="hP" aria-pressed="false">Com pés (50 cm)</button></div>
-      <label class="sl" for="spd">Velocidade da simulação <span id="spdO">1×</span></label><input id="spd" type="range" min="50" max="300" value="100">
-      <label class="row" style="font-weight:500"><input type="checkbox" id="lab" checked style="width:20px;height:20px;accent-color:var(--acc)">Mostrar nomes das peças</label>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.top h1{font-size:clamp(26px,4vw,42px);text-wrap:balance}
+.top p{margin:4px 0 0;color:var(--mute);max-width:72ch}
+.ver{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.ver select{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+.fig{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#cfe3ef;height:clamp(340px,56vw,640px);touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.alarm{position:absolute;left:12px;top:12px;display:none;background:var(--red);color:#fff;font:700 clamp(14px,2.2vw,18px) "Barlow Condensed",sans-serif;padding:6px 12px;border-radius:6px;max-width:calc(100% - 24px);z-index:2}
+.alarm.on{display:block}
+.chip{position:absolute;left:12px;bottom:12px;background:#1b1f24cc;color:#fff;font:600 14px Barlow,sans-serif;padding:6px 10px;border-radius:6px;z-index:2}
+.views{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:60%;z-index:2}
+.views button{min-height:36px;padding:6px 10px;border-radius:8px;border:0;background:#ffffffe0;color:#1b1f24;font:600 14px Barlow,sans-serif;cursor:pointer;box-shadow:0 1px 3px #0003}
+.views button:focus-visible{outline:3px solid var(--blu)}
+.no3d{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#1b1f24;font-weight:600;z-index:1}
+.legend{font-size:13px;color:var(--mute);margin-top:6px}
+@media(max-width:600px){.views{max-width:100%;left:10px;right:10px;top:auto;bottom:52px;justify-content:flex-start}.views button{min-height:34px;font-size:13px}}
+</style>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Portão de duas folhas em 3D, com quadro TM221</h1>
+      <p>Maquete de bancada: folhas 2 × 270 mm, passagem livre 440 mm, cremalheira módulo 1 e pinhão Z20. A lógica é a do programa da sebenta: botões, fotocélula, fecho automático, pisca e emergência funcionam como no autómato.</p>
     </div>
-  </aside>
-</div>
-
-<section class="band"><div class="wrap">
-  <h2>Medidas principais</h2>
-  <div class="grid2">
-    <div class="box"><table>
-      <tr><td>Distância entre eixos dos rolos</td><td><b>90 cm</b></td></tr>
-      <tr><td>Comprimento total da estrutura</td><td>100 cm (perfis de 1 m)</td></tr>
-      <tr><td>Largura da tela / largura interior</td><td>12 cm / 15 cm</td></tr>
-      <tr><td>Rolos</td><td>tubo PVC Ø50 mm, 13 cm de comprimento</td></tr>
-      <tr><td>Comprimento da tela fechada</td><td>2 × 90 + π × 5 ≈ 196 cm (cortar 194–195 cm)</td></tr>
-      <tr><td>Altura da tela</td><td>20 cm (mesa) ou 50 cm (com pés)</td></tr>
-      <tr><td>Velocidade</td><td>30 rpm × π × 5 cm ≈ 8 cm/s: cerca de 11 s de ponta a ponta</td></tr>
-    </table></div>
-    <div class="box"><h3>Como funciona o ciclo</h3><ol style="margin:0;padding-left:20px">
-      <li>Marcha liga o relé K1 e o motor arranca (luz verde).</li>
-      <li>O sensor fotoelétrico S1 conta as peças que entram.</li>
-      <li>O sensor indutivo S2 só deteta metal. O PLC memoriza essa peça.</li>
-      <li>Quando a peça metálica chega ao desviador, a saída Q0.1 aciona o solenoide e o braço atravessa o tapete. A peça é empurrada para a caixa lateral.</li>
-      <li>As peças plásticas seguem até ao fim. S3 conta-as quando caem na caixa final.</li>
-      <li>Paragem pára o motor (luz laranja). Emergência corta tudo (luz vermelha) até ser rearmada.</li>
-    </ol></div>
+    <label class="ver">Autómato
+      <select id="plc"><option value="R">TM221CE16R (relés)</option><option value="T">TM221CE16T (transístor + %PWM0)</option></select>
+    </label>
   </div>
+  <div class="fig" id="fig">
+    <div class="no3d" id="no3d">A carregar a cena 3D…</div>
+    <div class="alarm" id="alarm"></div>
+    <div class="views">
+      <button data-v="geral">Vista geral</button><button data-v="rua">Da rua</button><button data-v="dentro">De dentro</button><button data-v="motor">Motor e cremalheira</button><button data-v="quadro">Quadro elétrico</button>
+    </div>
+    <div class="chip" id="chip">X0 · Repouso / fechado</div>
+  </div>
+  <div class="legend">Arraste para rodar · roda do rato ou dois dedos para aproximar · botão direito ou três dedos para deslocar · pode carregar nos botões da botoneira 3D. Teclado: A abrir · F fechar · S stop · E emergência · B feixe · C carro.</div>
+</div></div>
 
-  <h2 style="margin-top:36px">Lista de material</h2>
-  <div class="scroll"><table class="stack">
-    <thead><tr><th>Componente</th><th>Especificação</th><th>Qtd</th><th>Onde arranjar</th></tr></thead>
-    <tbody>
-      <tr><td>Perfil de alumínio V-slot 20×40</td><td>Laterais, 1000 mm</td><td>2</td><td>RatRig (fabricado em Portugal), lojas de impressão 3D e CNC</td></tr>
-      <tr><td>Perfil de alumínio V-slot 20×20</td><td>Travessas 3 × 150 mm, pórtico do sensor 2 × 80 + 1 × 210 mm, pernas 4 × 155 mm (mesa) ou 455 mm (pés)</td><td>~3 m</td><td>Idem</td></tr>
-      <tr><td>Cantoneiras, porcas em T e parafusos M5</td><td>Para unir os perfis</td><td>~40</td><td>Idem</td></tr>
-      <tr><td>Tubo de PVC Ø50 mm (esgoto)</td><td>2 rolos de 130 mm</td><td>1 troço</td><td>Leroy Merlin, AKI, Bricomarché</td></tr>
-      <tr><td>Tampas dos rolos</td><td>Encaixam no tubo, com sede para rolamento ou veio</td><td>4</td><td>Impressão 3D (escola) ou tornear em madeira/nylon</td></tr>
-      <tr><td>Veio retificado 8 mm</td><td>Rolo motor, 300 mm</td><td>1</td><td>Lojas de impressão 3D e eletrónica</td></tr>
-      <tr><td>Chumaceiras KP08</td><td>Apoiam o veio do rolo motor</td><td>2</td><td>Idem</td></tr>
-      <tr><td>Varão roscado M8 + porcas</td><td>Eixo fixo do rolo tensor e parafusos de esticar</td><td>1 m</td><td>Leroy Merlin, AKI, drogarias</td></tr>
-      <tr><td>Rolamentos 608ZZ</td><td>Dentro das tampas do rolo tensor</td><td>2</td><td>Lojas de skate, eletrónica ou rolamentos</td></tr>
-      <tr><td>Acoplamento flexível</td><td>Do veio do motor para 8 mm</td><td>1</td><td>Lojas de impressão 3D e eletrónica</td></tr>
-      <tr><td>Motorredutor 24 V DC</td><td>20–40 rpm, de preferência com sem-fim (tipo JGY370): é compacto e não recua</td><td>1</td><td>Electrofun, PTRobotics</td></tr>
-      <tr><td>Tela</td><td>PVC de 1,5–2 mm, 120 × ~1950 mm, já fechada</td><td>1</td><td>Empresas de correias transportadoras (pedir restos) ou passadeira de ginásio usada (OLX)</td></tr>
-      <tr><td>Câmara de ar de bicicleta</td><td>Forrar o rolo motor para não patinar</td><td>1</td><td>Loja de bicicletas</td></tr>
-      <tr><td>Placa de MDF 8–10 mm</td><td>Cama de deslizamento, 840 × 120 mm</td><td>1</td><td>Leroy Merlin (corte à medida)</td></tr>
-      <tr><td>Sensor fotoelétrico com refletor</td><td>24 V DC, PNP, entrada (S1) e fim (S3)</td><td>2</td><td>Lojas de material elétrico e automação</td></tr>
-      <tr><td>Sensor indutivo M12</td><td>24 V DC, PNP, alcance 4 mm (S2)</td><td>1</td><td>Idem</td></tr>
-      <tr><td>Solenoide 24 V DC de tração + braço</td><td>Braço em acrílico ou alumínio de 20 cm, com eixo vertical</td><td>1</td><td>Lojas de eletrónica (ou servo, se usar saída PWM)</td></tr>
-      <tr><td>Fonte de alimentação 24 V DC</td><td>Calha DIN, 2,5–5 A</td><td>1</td><td>Lojas de material elétrico</td></tr>
-      <tr><td>Relés de interface 24 V DC</td><td>K1 motor, K2 solenoide</td><td>2</td><td>Idem</td></tr>
-      <tr><td>Botões de 22 mm</td><td>Verde NA, vermelho NF, emergência em cogumelo NF com rearme</td><td>3</td><td>Idem</td></tr>
-      <tr><td>Coluna de sinalização 24 V</td><td>Verde, laranja, vermelho</td><td>1</td><td>Idem / lojas online</td></tr>
-      <tr><td>Caixa de quadro com calha DIN</td><td>Para o M221, a fonte e os relés</td><td>1</td><td>Leroy Merlin, lojas de material elétrico</td></tr>
-      <tr><td>PLC Schneider M221</td><td>Da escola</td><td>1</td><td>—</td></tr>
-    </tbody></table></div>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:22px;margin-bottom:10px}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;justify-items:center;text-align:center}
+.pb{width:72px;height:72px;border-radius:50%;border:5px solid #9aa3ad;cursor:pointer;font:700 13px "Barlow Condensed",sans-serif;color:#fff;box-shadow:0 4px 0 #0004,inset 0 -6px 10px #0003;touch-action:manipulation;user-select:none}
+.pb:active,.pb.down{transform:translateY(3px);box-shadow:0 1px 0 #0004,inset 0 4px 10px #0004}
+.pb:focus-visible,.tg:focus-visible,.mush:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.pb.o{background:var(--grn)}.pb.c{background:#3b4450}.pb.s{background:var(--red)}
+.cap{font-size:13px;color:var(--mute);line-height:1.25;margin-top:4px}
+.emg{grid-column:1/-1;display:flex;align-items:center;gap:14px;margin-top:6px;justify-self:stretch;justify-content:center}
+.mush{flex:none;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff6b6b,#b00000 70%);border:9px solid var(--yel);cursor:pointer;box-shadow:0 6px 0 #0005;font:700 12px "Barlow Condensed",sans-serif;color:#fff}
+.mush.on{transform:translateY(5px) scale(.96);box-shadow:0 1px 0 #0005}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tg{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.tg.on{background:var(--yel);color:#1b1f24;border-color:#c99700}
+.tg:disabled{opacity:.45;cursor:not-allowed}
+.tg.car{background:var(--blu);color:#fff;border-color:var(--blu)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px;color:var(--mute)}
+.chk input{width:20px;height:20px;flex:none}
+.sub{font:700 15px "Barlow Condensed",sans-serif;color:var(--mute);margin-top:14px}
+.sl{margin-bottom:14px}
+.sl label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.sl label b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl input{width:100%;height:32px;accent-color:var(--blu)}
+.sl small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.steps{display:grid;gap:5px}
+.st{display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;border:1px solid var(--line);font-size:15px}
+.st i{font-style:normal;font:700 15px "Barlow Condensed",sans-serif;width:28px}
+.st.on{background:var(--blu);color:#fff;border-color:var(--blu)}
+.tm{margin-top:10px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.io{width:100%;border-collapse:collapse;font-size:14px}
+.io td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.io td:first-child{width:18px}.io td:nth-child(2){font:600 14px "Barlow Condensed",sans-serif;white-space:nowrap}
+.io td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.io tr.h td{text-align:left;font:700 14px "Barlow Condensed",sans-serif;color:var(--mute);padding-top:10px;border:0}
+.led{display:inline-block;width:12px;height:12px;border-radius:50%;background:#7a838d55;border:1px solid #0003}
+.led.on{background:#2ecc71;box-shadow:0 0 6px #2ecc71}
+.led.q.on{background:#ff9f1c;box-shadow:0 0 6px #ff9f1c}
+.log{max-height:340px;overflow:auto;font-size:14px}
+.log div{border-bottom:1px dashed var(--line);padding:2px 0}
+.log span{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:700 20px "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
+</style>
+<div class="band" style="padding-top:0"><div class="wrap">
+<div class="grid">
+  <section class="card">
+    <h2>Botoneira</h2>
+    <div class="btns">
+      <div><button class="pb o" id="bA">ABRIR</button><div class="cap">%I0.0 · NA</div></div>
+      <div><button class="pb c" id="bF">FECHAR</button><div class="cap">%I0.1 · NA</div></div>
+      <div><button class="pb s" id="bS">STOP</button><div class="cap">%I0.2 · NF<br>stop / rearme</div></div>
+      <div class="emg"><button class="mush" id="bE" aria-pressed="false">EMERG.</button><div class="cap" style="text-align:left">%I0.3 · NF, encravável. Clique para premir; clique de novo para desencravar e depois STOP para rearmar.</div></div>
+    </div>
+    <div class="sub">Carro</div>
+    <div class="row">
+      <button class="tg car" id="cIn">Carro chega da rua</button>
+      <button class="tg car" id="cOut">Carro sai</button>
+    </div>
+    <div class="cap" style="margin-top:6px">O condutor usa o comando para abrir. Chame o carro enquanto o portão fecha: ao cortar o feixe, o portão reabre.</div>
+    <div class="sub">Ensaios</div>
+    <div class="row">
+      <button class="tg" id="bB">Interromper feixe (manter)</button>
+      <button class="tg" id="bO">Caixa na passagem</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="inh"> Inibir fotocélula (só para mostrar o perigo de entalamento)</label>
+  </section>
 
-  <h2 style="margin-top:36px">Ligações ao M221</h2>
-  <div class="scroll"><table class="stack">
-    <thead><tr><th>Endereço</th><th>Ligado a</th><th>Tipo</th><th>Função</th></tr></thead>
-    <tbody>
-      <tr><td>%I0.0</td><td>Botão verde</td><td>NA</td><td>Marcha</td></tr>
-      <tr><td>%I0.1</td><td>Botão vermelho</td><td>NF</td><td>Paragem</td></tr>
-      <tr><td>%I0.2</td><td>Emergência (contacto auxiliar)</td><td>NF</td><td>Informa o PLC da emergência</td></tr>
-      <tr><td>%I0.3</td><td>S1 fotoelétrico (entrada)</td><td>PNP</td><td>Conta peças que entram</td></tr>
-      <tr><td>%I0.4</td><td>S2 indutivo</td><td>PNP</td><td>Deteta peça metálica</td></tr>
-      <tr><td>%I0.5</td><td>S3 fotoelétrico (fim)</td><td>PNP</td><td>Conta peças plásticas</td></tr>
-      <tr><td>%Q0.0</td><td>Relé K1</td><td>24 V</td><td>Motor do tapete</td></tr>
-      <tr><td>%Q0.1</td><td>Relé K2</td><td>24 V</td><td>Solenoide do desviador</td></tr>
-      <tr><td>%Q0.2 / %Q0.3 / %Q0.4</td><td>Coluna de sinalização</td><td>24 V</td><td>Verde, laranja, vermelho</td></tr>
-    </tbody></table></div>
-  <div class="note"><strong>Segurança:</strong> o botão de emergência não deve depender só do PLC. Um contacto NF do cogumelo deve cortar diretamente a alimentação de 24 V do motor e do solenoide (por exemplo, na alimentação comum de K1 e K2). O segundo contacto vai à entrada %I0.2, para o programa saber o que aconteceu.</div>
-  <p class="small" style="margin-top:14px">Se o seu M221 tiver saídas a transístor (referências terminadas em T), use sempre os relés de interface, porque essas saídas dão pouca corrente. Nos modelos com saídas a relé (terminados em R), confirme a corrente máxima no manual antes de ligar o motor diretamente.</p>
-</div></section>
+  <section class="card">
+    <h2>Regulações</h2>
+    <div class="sl"><label for="sV">Velocidade do motor <b id="vV"></b></label><input type="range" id="sV" min="20" max="100" value="70"><small id="vVs"></small></div>
+    <div class="sl"><label for="sP">Cadência do pisca <b id="vP"></b></label><input type="range" id="sP" min="0" max="1000" value="400"><small>%IW0.0 → %MW10 = %IW0.0/11 + 10 (× 10 ms, meio período)</small></div>
+    <div class="sl"><label for="sT">Fecho automático <b id="vT"></b></label><input type="range" id="sT" min="0" max="1000" value="150"><small>%IW0.1 → %MW11 = %IW0.1/18 + 3 (s). Abaixo de 30 o fecho automático fica desligado.</small></div>
+    <div class="sl"><label for="sW">Pré-aviso da lâmpada <b id="vW"></b></label><input type="range" id="sW" min="0" max="50" value="20"><small>%TM0.P = %MW13 (base 100 ms)</small></div>
+    <div class="kpi"><div><b id="kv">–</b>mm/s</div><div><b id="kr">–</b>rpm pinhão</div><div><b id="kt">–</b>s por manobra</div></div>
+  </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <section class="card">
+    <h2>GRAFCET</h2>
+    <div class="steps" id="steps"></div>
+    <div class="tm" id="tms"></div>
+  </section>
+
+  <section class="card">
+    <h2>Entradas e saídas</h2>
+    <table class="io"><tbody id="io"></tbody></table>
+  </section>
+
+  <section class="card"><h2>Registo de eventos</h2><div class="log" id="log" aria-live="polite"></div></section>
+</div>
+</div></div>
+
 <script>
 {
 const $=id=>document.getElementById(id);
-const stage=$('stage');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* ---------- estado ---------- */
-const S={run:false,es:false,spd:1,beltPos:0,Hr:17.4,count:{m:0,p:0},spawnT:1.5,flapA:0,lab:true};
-const IO={I:[false,false,false,false,false,false],Q:[false,false,false,false,false]};
-const XP=6,ZP=-7.2,FL=20,FA=40*Math.PI/180,V=8; /* desviador; velocidade cm/s */
-const pieces=[];const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-let ok=typeof THREE!=='undefined',renderer=null,scene,camera,controls,conv,legs,rollD,rollI,beltTex,flap,beamS1,beamS3,ledS=[],plcLed=[],tower=[],pieceGeo={},pieceMat={},anchors=[],camTw={on:false,p:null,t:null},sensorTip=null,groundMesh;
-if(ok){try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){ok=false}}
-if(!ok)$('fb').style.display='grid';
-
-if(ok){
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-stage.prepend(renderer.domElement);
-scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1f26);
-camera=new THREE.PerspectiveCamera(36,1,1,2000);camera.position.set(70,80,130);
-controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(5,14,6);controls.maxPolarAngle=Math.PI*0.49;controls.minDistance=25;controls.maxDistance=320;
-scene.add(new THREE.HemisphereLight(0xe8eef5,0x30353c,0.8));
-const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(60,140,90);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:10,far:400});scene.add(sun);
-const fill=new THREE.DirectionalLight(0xa9c8ff,0.45);fill.position.set(-80,40,-60);scene.add(fill);
-
-const M=(c,m=.3,r=.5,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},x));
-const mAlu=M(0xb9c1c9,.75,.32),mPVC=M(0x8d959e,.1,.55),mRub=M(0x1b1d20,0,.85),mSteel=M(0xd5dade,.85,.25),mZinc=M(0x9aa1a8,.6,.4),mMDF=M(0xb08a5a,0,.8),
-  mBlk=M(0x25282c,.3,.6),mMot=M(0x3a3f46,.5,.4),mGear=M(0xc9a45c,.7,.35),mSens=M(0xe8a33d,.3,.45),mBin=M(0x2f6fb5,.05,.55),mBin2=M(0x3f8f4f,.05,.55),
-  mBox=M(0xcfd4d9,.2,.5),mPlc=M(0xe9ecef,.05,.5),mDin=M(0x9aa1a8,.7,.3),mRel=M(0x2f5fa8,.1,.5),mPsu=M(0x6c737b,.4,.45),mAcr=M(0xdff1ff,0,.1,{transparent:true,opacity:.18,depthWrite:false}),
-  mYel=M(0xffd43b,.1,.5),mFlap=M(0xe6f2ff,.0,.15,{transparent:true,opacity:.55}),mRed=M(0xd9232a,.1,.4);
-const box=(w,h,d,m,x=0,y=0,z=0,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;(p||conv).add(o);return o};
-const cyl=(r,h,m,x,y,z,axis='y',p,seg=32)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m);o.position.set(x,y,z);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;o.castShadow=o.receiveShadow=true;(p||conv).add(o);return o};
-function anchor(obj,dx,dy,dz,text,c){const o=new THREE.Object3D();o.position.set(dx,dy,dz);obj.add(o);const el=document.createElement('div');el.className='lbl';el.textContent=text;if(c)el.style.setProperty('--c',c);stage.appendChild(el);anchors.push({o,el})}
-
-/* chão / bancada */
-groundMesh=new THREE.Mesh(new THREE.BoxGeometry(260,2,170),M(0x9c7a52,0,.85));groundMesh.position.set(5,-1,15);groundMesh.receiveShadow=true;scene.add(groundMesh);
-
-conv=new THREE.Group();scene.add(conv);
-legs=new THREE.Group();scene.add(legs);
-
-/* laterais 20x40 (com ranhuras sugeridas) */
-for(const z of [-8.5,8.5]){box(100,4,2,mAlu,0,0,z);for(const y of [-1,1])box(100,0.35,0.15,mBlk,0,y,z+(z>0?1.02:-1.02));box(100,.15,.4,mBlk,0,2.02,z)}
-/* travessas e cama de MDF */
-for(const x of [-28,0,28])box(2,2,15,mAlu,x,.65,0);
-box(84,.8,12,mMDF,0,2.05,0);
-/* tela: fita fechada com textura em movimento */
-{const cv=document.createElement('canvas');cv.width=128;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#2a2d31';c.fillRect(0,0,128,64);c.strokeStyle='#3a3e44';c.lineWidth=6;for(let i=-64;i<192;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i+32,32);c.lineTo(i,64);c.stroke()}
- beltTex=new THREE.CanvasTexture(cv);beltTex.wrapS=beltTex.wrapT=THREE.RepeatWrapping;beltTex.encoding=THREE.sRGBEncoding;
- const Rb=2.6,L1=90,La=Math.PI*Rb,L=2*L1+2*La,N=320,pos=[],uv=[],idx=[];
- const P=s=>{if(s<L1)return[-45+s,Rb];s-=L1;if(s<La){const a=Math.PI/2-s/Rb;return[45+Rb*Math.cos(a),Rb*Math.sin(a)]}s-=La;if(s<L1)return[45-s,-Rb];s-=L1;const a=1.5*Math.PI-s/Rb;return[-45+Rb*Math.cos(a),Rb*Math.sin(a)]};
- for(let i=0;i<=N;i++){const s=i/N*L,[x,y]=P(Math.min(s,L-1e-6));pos.push(x,y,-6,x,y,6);uv.push(s/4,0,s/4,1);if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
- const belt=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:beltTex,roughness:.8,metalness:0,side:THREE.DoubleSide}));belt.castShadow=belt.receiveShadow=true;conv.add(belt);anchor(belt,-20,2.8,-6,'Tela PVC 12 cm','#ffd27a');}
-/* rolos */
-function roller(x,drive){const g=new THREE.Group();g.position.set(x,0,0);conv.add(g);
-  const r=cyl(2.5,13,drive?mRub:mPVC,0,0,0,'z',g,40);
-  for(let i=0;i<4;i++){const m=box(0.25,0.25,13.05,drive?M(0x50555c,0,.8):mBlk,0,0,0,g);m.position.set(Math.cos(i*Math.PI/2)*2.42,Math.sin(i*Math.PI/2)*2.42,0)}
-  for(const z of [-6.6,6.6])cyl(2.3,.4,mPVC,0,0,z,'z',g);
-  return g}
-rollD=roller(45,true);rollI=roller(-45,false);
-cyl(.4,27,mSteel,45,0,1,'z');                       /* veio 8 mm rolo motor */
-cyl(.4,23,mSteel,-45,0,0,'z');                      /* varão M8 rolo tensor */
-for(const z of [-10.1,10.1]){                         /* chumaceiras KP08 */
-  box(5.6,3,.5,mZinc,45,0,z>0?9.8:-9.8);cyl(1.45,1.3,mZinc,45,0,z>0?10.7:-10.7,'z');
-  box(6,3.2,.5,mZinc,-45,0,z>0?9.8:-9.8);         /* placa tensora com rasgo */
-  box(3,.6,.55,mBlk,-45,0,z>0?9.85:-9.85);
-  cyl(.42,1,mZinc,-45,0,z>0?10.4:-10.4,'z',undefined,6);
-  cyl(.3,5,mSteel,-49,0,z>0?9.8:-9.8,'x');          /* parafuso de esticar */
-}
-anchor(rollD,0,2.6,6.5,'Rolo motor: PVC Ø50 + câmara de ar','#ffd27a');
-anchor(rollI,0,2.6,-6.5,'Rolo tensor: PVC Ø50, rolamentos 608','#ffd27a');
-anchor(conv,45,1.6,11.4,'Chumaceira KP08','#c3cad2');
-anchor(conv,-49,0,11,'Esticador (rasgo + varão M8)','#c3cad2');
-anchor(conv,0,2.4,-6,'Cama de MDF por baixo da tela','#c3cad2');
-/* motorredutor sem-fim + acoplamento + suporte */
-cyl(1,2.6,mSteel,45,0,13.6,'z');
-box(14,.4,9.5,mAlu,42,-2,14.3);
-box(4.6,3.4,3.4,mMot,45,0,16.6);cyl(.5,1,mSteel,45,0,14.6,'z');
-cyl(1.75,6.5,mMot,40.2,0,16.6,'x');cyl(1.6,.6,mGear,36.7,0,16.6,'x');
-anchor(conv,40,2,16.6,'Motorredutor 24 V, 30 rpm','#ff8a3d');
-/* pórtico + sensor indutivo */
-for(const z of [-8.5,8.5])box(2,8,2,mAlu,-10,6,z);box(2,2,19,mAlu,-10,11,0);
-cyl(.62,4.4,mSteel,-10,8,0);cyl(.8,.5,mZinc,-10,9.4,0,'y',undefined,6);
-ledS[1]=box(.5,.3,.5,M(0x332211,0,.5,{emissive:0x000000}),-10,10.3,1.2);
-anchor(conv,-10,10,0,'S2 indutivo M12 (só metal)','#ff8a3d');
-/* fotoelétricos com refletor */
-function photo(x,i,txt){box(2,2.5,2,mAlu,x,3.25,-8.5);box(2,3,1.4,mSens,x,4.1,-7.6);ledS[i]=box(.4,.4,.2,M(0x332211,0,.5,{emissive:0x000000}),x+.5,5.3,-7.6);
-  box(2,2.5,2,mAlu,x,3.25,8.5);box(1.8,1.8,.3,mRed,x,4.1,7.4);
-  const b=cyl(.07,14.8,new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.75}),x,4.1,0,'z');b.castShadow=false;anchor(conv,x,5.6,-7.6,txt,'#ff8a3d');return b}
-beamS1=photo(-36,0,'S1 fotoelétrico (entrada)');beamS3=photo(38,2,'S3 fotoelétrico (fim)');
-/* desviador com solenoide */
-cyl(.35,3.5,mSteel,XP,3.6,ZP);
-flap=new THREE.Group();flap.position.set(XP,4.05,ZP);conv.add(flap);
-{const f=new THREE.Mesh(new THREE.BoxGeometry(FL,2.6,.35),mFlap);f.position.x=FL/2;f.castShadow=true;flap.add(f);const e=new THREE.Mesh(new THREE.BoxGeometry(FL,.25,.4),M(0x4dabf7,.1,.4));e.position.set(FL/2,1.3,0);flap.add(e)}
-box(5,2.6,2.8,mBlk,XP-3,4.1,-11.2);cyl(.25,4,mSteel,XP-.5,4.1,-9.6,'z');box(6,.4,4,mAlu,XP-2,2.6,-10.6);
-anchor(conv,XP-3,5.6,-11.2,'Desviador: solenoide 24 V + braço','#4dabf7');
-/* caixas */
-function bin(x0,x1,z0,z1,yF,yT,m){const w=x1-x0,d=z1-z0,h=yT-yF,cx=(x0+x1)/2,cz=(z0+z1)/2,cy=(yF+yT)/2;
-  box(w,.4,d,m,cx,yF-.2,cz);box(w,h,.4,m,cx,cy,z0);box(w,h,.4,m,cx,cy,z1);box(.4,h,d,m,x0,cy,cz);box(.4,h,d,m,x1,cy,cz)}
-bin(14,34,12,22,-8,0,mBin);box(2,10,2,mAlu,24,-3,10.5);
-bin(44,60,-7,7,-11,-3.2,mBin2);box(3,.6,2,mAlu,48.5,-3,7.6);box(3,.6,2,mAlu,48.5,-3,-7.6);
-anchor(conv,24,0.5,22,'Caixa de peças metálicas','#74c0fc');anchor(conv,60,-3,0,'Caixa de peças plásticas','#8ce99a');
-/* quadro elétrico com M221 */
-const Q=new THREE.Group();Q.position.set(-12,0,44);scene.add(Q);
-box(34,.8,12,mBox,0,.4,0,Q);box(34,.8,12,mBox,0,25.6,0,Q);box(.8,26,12,mBox,-16.6,13,0,Q);box(.8,26,12,mBox,16.6,13,0,Q);box(34,26,.6,mBox,0,13,-5.9,Q);box(33,25,.3,mAcr,0,13,6.2,Q);
-box(31,23,.3,M(0xe9ecef,0,.7),0,13,-5.6,Q);box(31,1,.6,mDin,0,16,-5.1,Q);box(31,1,.6,mDin,0,7,-5.1,Q);
-box(5,9,6,mPsu,-11,16,-2.2,Q);const plc=box(11,9,7,mPlc,-1.5,16,-1.8,Q);
-for(let i=0;i<2;i++)box(1.8,7,5,mRel,7.5+i*2.6,16,-2.6,Q);
-box(9,6,5,M(0x5c636b,.3,.5),-6,7,-2.6,Q);
-for(let i=0;i<11;i++){const l=box(.55,.55,.2,M(0x113311,0,.5,{emissive:0x000000}),-6+i*.95,i<6?19.2:17.6,1.75,Q);if(i>=6)l.position.x=-6+(i-6)*.95;plcLed.push(l)}
-anchor(Q,-1.5,21,2,'PLC M221 · fonte 24 V · relés K1 K2','#ffd27a');
-/* coluna de sinalização */
-cyl(.6,4,mAlu,12,28,0,'y',Q);
-[[0x2fb344,0],[0xffa21f,1],[0xe03131,2]].forEach(([c,i])=>{const m=new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.85,emissive:c,emissiveIntensity:0,roughness:.3});tower.push(cyl(1.5,2.8,m,12,31.5+i*3,0,'y',Q))});
-cyl(1.5,.6,mBlk,12,40.3,0,'y',Q);
-anchor(Q,12,41,0,'Coluna de sinalização','#ffd27a');
-/* botoneira */
-const B=new THREE.Group();B.position.set(-40,0,46);scene.add(B);
-box(18,8,9,M(0xffd43b,.1,.55),0,4,0,B);
-cyl(1.1,1,M(0x2fb344,.1,.4),-5.5,8.4,0,'y',B);cyl(1.1,1,mRed,0,8.4,0,'y',B);cyl(2,.6,M(0xffd43b,.1,.4),5.5,8.2,0,'y',B);cyl(1.8,1.6,mRed,5.5,9.2,0,'y',B);
-anchor(B,0,10,0,'Botoneira: marcha, paragem, emergência','#ffd27a');
-
-/* peças */
-pieceGeo.m=new THREE.CylinderGeometry(2,2,3,28);pieceGeo.p=new THREE.BoxGeometry(3.6,3,3.6);
-pieceMat.m=M(0xd7dde3,.95,.22);pieceMat.p=[M(0x4dabf7,0,.4),M(0xffd43b,0,.4),M(0xff6b6b,0,.4),M(0x69db7c,0,.4)];
-
-legs.userData.build=()=>{while(legs.children.length)legs.remove(legs.children[0]);const H=S.Hr-2,lm=mAlu;
-  for(const x of [-40,40])for(const z of [-8.5,8.5]){const l=box(2,H-.8,2,lm,x,.8+(H-.8)/2,z,legs);cyl(1.3,.8,mRub,x,.4,z,'y',legs)}
-  if(S.Hr>30){for(const z of [-8.5,8.5])box(78,2,2,lm,0,12,z,legs);for(const x of [-40,40])box(2,2,15,lm,x,12,0,legs)}};
-}
-
-/* ---------- vistas ---------- */
-const views={geral:[[70,62,130],[5,0.5,8]],motor:[[90,14,60],[44,0,12]],sens:[[-30,34,58],[-22,3,0]],desv:[[22,40,40],[14,2,2]],quadro:[[-10,32,120],[-20,14,44]]};
-let curView='geral';
-function setView(v,instant){curView=v;if(!ok)return;const [p,t]=views[v],dy=(v==='quadro')?0:S.Hr;
-  camTw.p=new THREE.Vector3(p[0],p[1]+dy,p[2]);camTw.t=new THREE.Vector3(t[0],t[1]+dy,t[2]);camTw.on=true;if(instant){camera.position.copy(camTw.p);controls.target.copy(camTw.t);camTw.on=false}
-  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
-function setHeight(h){S.Hr=h;if(ok){conv.position.y=h;legs.userData.build()}$('hT').setAttribute('aria-pressed',h<30);$('hP').setAttribute('aria-pressed',h>30);setView(curView)}
-
-/* ---------- simulação ---------- */
-function spawn(){const metal=Math.random()<.45;let mesh=null;
-  if(ok){mesh=new THREE.Mesh(metal?pieceGeo.m:pieceGeo.p,metal?pieceMat.m:pieceMat.p[Math.floor(Math.random()*4)]);mesh.castShadow=true;conv.add(mesh)}
-  pieces.push({metal,x:-41,y:12,z:(Math.random()-.5)*3,vx:0,vy:0,vz:0,st:'drop',tag:false,mesh,rot:Math.random()*3,counted:false,bin:null,t:0})}
-function binPieces(b){return pieces.filter(p=>p.bin===b)}
-function step(dt){
-  const run=S.run&&!S.es,v=run?V:0;
-  S.beltPos+=v*dt;
-  if(run){S.spawnT-=dt;const clear=!pieces.some(p=>(p.st==='belt'||p.st==='drop')&&p.x<-22);if(S.spawnT<=0&&clear){spawn();S.spawnT=3+Math.random()*1.2}}
-  let s1=false,s2=false,s3=false;
-  for(const p of pieces){
-    if(p.st==='drop'){p.vy-=980*dt*.1;p.y+=p.vy*dt;if(p.y<=4.1){p.y=4.1;p.vy=0;p.st='belt'}}
-    else if(p.st==='belt'){p.x+=v*dt;
-      if(Math.abs(p.x+36)<2.2)s1=true;
-      if(p.metal&&Math.abs(p.x+10)<2)s2=true,p.tag=p.tag||run;
-      if(Math.abs(p.x-38)<2.2)s3=true;
-      if(S.flapA>.08&&p.x>XP-1&&p.x<XP+FL*Math.cos(S.flapA)+2.5){const zl=ZP+(p.x-XP)*Math.tan(S.flapA)+2.3/Math.cos(S.flapA);if(p.z<zl)p.z=Math.min(zl,p.z+25*dt+ (zl-p.z)*.5)}
-      if(p.z-2>6){p.st='fallS';p.vx=v*.5;p.vz=18;p.vy=0}
-      else if(p.x>46.5){p.st='fallE';p.vx=14;p.vy=2;p.vz=0}}
-    else if(p.st==='fallS'||p.st==='fallE'){p.vy-=200*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rot+=dt*3;
-      const side=p.st==='fallS',n=binPieces(side?'s':'e').length,floor=(side?-8:-11)+1.5+Math.min(n,6)*.6;
-      if(side){p.z=Math.min(p.z,20.3);p.x=cl(p.x,16,32)}else{p.x=Math.min(p.x,57.5);p.z=cl(p.z,-5,5)}
-      if(p.y<=floor&&(side?p.z>13:p.x>46)||p.y<floor-30){p.y=Math.max(p.y,floor);p.y=floor;p.st='bin';p.bin=side?'s':'e';if(side)S.count.m++;else S.count.p++;
-        const list=binPieces(p.bin);if(list.length>7){const o=list[0];o.st='gone'}}}
+const G={half:220,leaf:270,travel:230,r:10,rpmMax:45};
+const P={L:0,R:0,obst:false,beam:false,inh:false,emg:false,crush:false,distL:0,distR:0};
+const CAR={mode:'hidden',c:640,dist:0,wait:0};
+const B={A:0,F:0,S:0};
+const steps=['Repouso / fechado','Pré-aviso abertura','A abrir','Aberto (conta fecho)','Pré-aviso fecho','A fechar','Parado a meio'];
+const X=[1,0,0,0,0,0,0];
+const TM={};['TM0','TM1','TM2','TM3','TM4','TM5'].forEach(k=>TM[k]={acc:0,p:1,q:false});
+const ton=(t,inp,dt)=>{if(inp){t.acc=Math.min(t.acc+dt,t.p);t.q=t.acc>=t.p}else{t.acc=0;t.q=false}};
+let I=[0,0,1,1,1,1,0,1,0],Q=[0,0,0,0,0,0,0],EMERG=false,FALHA=false,simT=0,lastStep=0;
+const MW={};
+const io=[
+ ['i',0,'Botão abrir (NA)'],['i',1,'Botão fechar (NA)'],['i',2,'Stop / rearme (NF)'],['i',3,'Emergência (NF)'],
+ ['i',4,'Fotocélula, 1 = feixe livre'],['i',5,'FC aberto esq. (NF)'],['i',6,'FC fechado esq. (NF)'],['i',7,'FC aberto dir. (NF)'],['i',8,'FC fechado dir. (NF)'],
+ ['q',0,'Potência motores'],['q',1,'KA1 abrir esq.'],['q',2,'KA2 fechar esq.'],['q',3,'KA3 abrir dir.'],['q',4,'KA4 fechar dir.'],['q',5,'Lâmpada no pilar'],['q',6,'Sinal falha / emergência']];
+$('io').innerHTML='<tr class="h"><td colspan="4">Entradas digitais</td></tr>'+io.map(r=>(r[0]=='q'&&r[1]==0?'<tr class="h"><td colspan="4">Saídas</td></tr>':'')+`<tr><td><span class="led ${r[0]}" id="${r[0]}${r[1]}"></span></td><td>%${r[0]=='i'?'I':'Q'}0.${r[1]}</td><td id="d${r[0]}${r[1]}">${r[2]}</td><td id="v${r[0]}${r[1]}">0</td></tr>`).join('')+
+ '<tr class="h"><td colspan="4">Analógicas (0–1000)</td></tr><tr><td></td><td>%IW0.0</td><td>Pot. cadência</td><td id="aw0"></td></tr><tr><td></td><td>%IW0.1</td><td>Pot. fecho auto.</td><td id="aw1"></td></tr>';
+$('steps').innerHTML=steps.map((s,i)=>`<div class="st" id="x${i}"><i>X${i}</i>${s}</div>`).join('');
+const logEl=$('log');
+function log(m){const d=document.createElement('div');const s=document.createElement('span');s.textContent=simT.toFixed(1)+' s';d.appendChild(s);d.appendChild(document.createTextNode(m));logEl.prepend(d);while(logEl.children.length>80)logEl.lastChild.remove()}
+const carBlocks=()=>CAR.mode!=='hidden'&&CAR.c-140<=0&&CAR.c+140>=0;
+function readInputs(){const free=P.inh||!(P.beam||P.obst||carBlocks());I=[B.A>0,B.F>0,!(B.S>0),!P.emg,free,!(P.L>=1),!(P.L<=0),!(P.R>=1),!(P.R<=0)].map(v=>v?1:0)}
+const set=i=>{for(let k=0;k<7;k++)X[k]=k==i?1:0};
+function scan(dt){
+  readInputs();
+  const iw0=+$('sP').value,iw1=+$('sT').value;
+  MW[10]=Math.floor(iw0/11)+10;MW[11]=Math.floor(iw1/18)+3;MW[13]=+$('sW').value;
+  const autoOn=iw1>=30,fcAbE=!I[5],fcFeE=!I[6],fcAbD=!I[7],fcFeD=!I[8],foto=I[4],stopP=!I[2],closed=fcFeE&&fcFeD;
+  if(!I[3]&&!EMERG){EMERG=true;log('EMERGÊNCIA premida: tudo parado')}
+  if(EMERG&&I[3]&&stopP){EMERG=false;FALHA=false;log('Rearme feito')}
+  if(FALHA&&stopP&&!EMERG){FALHA=false;log('Falha reconhecida')}
+  const ok=!EMERG&&!FALHA;
+  if(!ok&&!X[6])set(6);
+  TM.TM0.p=MW[13]*0.1;ton(TM.TM0,(X[1]||X[4])&&ok,dt);
+  TM.TM1.p=MW[11];ton(TM.TM1,X[3]&&foto&&autoOn,dt);
+  TM.TM4.p=15;ton(TM.TM4,X[2],dt);TM.TM5.p=15;ton(TM.TM5,X[5],dt);
+  if(ok){
+    if(X[2]&&TM.TM4.q||X[5]&&TM.TM5.q){FALHA=true;set(6);log('FALHA: fim de curso não atingido em 15 s')}
+    else if(X[0]&&I[0])set(1);
+    else if(X[1]&&(TM.TM0.q||MW[13]==0))set(2);
+    else if(X[2]&&stopP)set(6);
+    else if(X[2]&&fcAbE&&fcAbD)set(3);
+    else if(X[3]&&foto&&(I[1]||TM.TM1.q))set(4);
+    else if(X[4]&&!foto){set(3);log('Feixe cortado no pré-aviso: o portão fica aberto')}
+    else if(X[4]&&(TM.TM0.q||MW[13]==0))set(5);
+    else if(X[5]&&stopP)set(6);
+    else if(X[5]&&(!foto||I[0])){set(2);log(!foto?'Feixe cortado durante o fecho: inverte e reabre':'ABRIR durante o fecho: reabre')}
+    else if(X[5]&&closed)set(0);
+    else if(X[6]&&I[0])set(1);
+    else if(X[6]&&I[1]&&foto)set(4);
+    else if(X[6]&&closed)set(0);
   }
-  for(let i=pieces.length-1;i>=0;i--)if(pieces[i].st==='gone'){if(pieces[i].mesh)conv.remove(pieces[i].mesh);pieces.splice(i,1)}
-  const tagNear=pieces.some(p=>p.st==='belt'&&p.tag&&p.x>XP-7&&p.x<XP+FL*Math.cos(FA)+3);
-  IO.I=[false,!false,!S.es,s1,s2,s3];
-  IO.Q=[run,tagNear&&!S.es,run,!run&&!S.es,S.es];
-  const tgt=IO.Q[1]?FA:0;S.flapA+=Math.sign(tgt-S.flapA)*Math.min(Math.abs(tgt-S.flapA),dt*5);
+  const fl=(X[1]||X[2]||X[4]||X[5])&&ok;
+  TM.TM2.p=MW[10]*0.01;TM.TM3.p=MW[10]*0.01;
+  const t3=TM.TM3.q;ton(TM.TM2,fl&&!t3,dt);ton(TM.TM3,fl&&TM.TM2.q,dt);
+  Q[1]=X[2]&&!fcAbE&&ok?1:0;Q[2]=X[5]&&!fcFeE&&ok&&!Q[1]?1:0;
+  Q[3]=X[2]&&!fcAbD&&ok?1:0;Q[4]=X[5]&&!fcFeD&&ok&&!Q[3]?1:0;
+  Q[0]=(Q[1]||Q[2]||Q[3]||Q[4])?1:0;Q[5]=fl&&!TM.TM2.q?1:0;Q[6]=EMERG||FALHA?1:0;
+  const now=X.indexOf(1);if(now!==lastStep){log(`Etapa X${now}: ${steps[now]}`);lastStep=now}
 }
-/* ---------- desenho ---------- */
-const v3=ok?new THREE.Vector3():null;
-function render(dt){
-  if(!ok)return;
-  beltTex.offset.x=-S.beltPos/4;
-  rollD.rotation.z=-S.beltPos/2.6;rollI.rotation.z=-S.beltPos/2.6;
-  flap.rotation.y=-S.flapA;
-  for(const p of pieces)if(p.mesh){p.mesh.position.set(p.x,p.y,p.z);p.mesh.rotation.set(p.st==='fallE'||p.st==='bin'?p.rot*.3:0,p.metal?0:p.rot*.2,p.st==='fallS'?p.rot*.3:0)}
-  const emis=(m,on,c)=>{m.material.emissive.setHex(on?c:0x000000)};
-  emis(ledS[0],IO.I[3],0xff9a1f);emis(ledS[1],IO.I[4],0xff9a1f);emis(ledS[2],IO.I[5],0xff9a1f);
-  beamS1.material.color.setHex(IO.I[3]?0xffd43b:0xff3b30);beamS3.material.color.setHex(IO.I[5]?0xffd43b:0xff3b30);
-  const st=[IO.I[0],IO.I[1],IO.I[2],IO.I[3],IO.I[4],IO.I[5],IO.Q[0],IO.Q[1],IO.Q[2],IO.Q[3],IO.Q[4]];
-  plcLed.forEach((l,i)=>emis(l,st[i],i<6?0x40ff60:0xffa020));
-  tower[0].material.emissiveIntensity=IO.Q[2]?1.2:0;tower[1].material.emissiveIntensity=IO.Q[3]?1.2:0;tower[2].material.emissiveIntensity=IO.Q[4]?(0.6+0.6*Math.sin(performance.now()/150)):0;
-  if(camTw.on){const f=1-Math.exp(-dt*3);camera.position.lerp(camTw.p,f);controls.target.lerp(camTw.t,f);if(camera.position.distanceTo(camTw.p)<.2)camTw.on=false}
-  controls.update();renderer.render(scene,camera);
-  const W=stage.clientWidth,H=stage.clientHeight;
-  for(const a of anchors){a.o.getWorldPosition(v3);v3.project(camera);
-    if(!S.lab||v3.z>1||Math.abs(v3.x)>1.05||Math.abs(v3.y)>1.05){a.el.style.transform='translate(-9999px,0)';continue}
-    a.el.style.transform=`translate(${(v3.x*.5+.5)*W+8}px,${(-v3.y*.5+.5)*H-10}px)`}
+function physics(dt){
+  const v=G.rpmMax*(+$('sV').value/100)*Math.PI*2*G.r/60;
+  const pw=Q[0]&&!P.emg;let crush=false;
+  const mv=(k,qa,qc,f,dk)=>{let d=0;if(pw&&qa&&!qc)d=1;if(pw&&qc&&!qa)d=-1;let p=P[k]+d*v*f*dt/G.travel;
+    const lim=40/G.travel;if(P.obst&&d<0&&p<lim){p=lim;crush=true}
+    p=Math.max(0,Math.min(1,p));P[dk]+= (p-P[k])*G.travel;P[k]=p};
+  mv('L',Q[1],Q[2],1,'distL');mv('R',Q[3],Q[4],0.97,'distR');
+  if(crush&&!P.crush)log('ENTALAMENTO: a folha está a empurrar a caixa!');P.crush=crush;
 }
-const IOT=[['%I0.0','Marcha (NA)'],['%I0.1','Paragem (NF)'],['%I0.2','Emergência (NF)'],['%I0.3','S1 entrada'],['%I0.4','S2 indutivo'],['%I0.5','S3 fim'],['%Q0.0','K1 motor'],['%Q0.1','K2 solenoide'],['%Q0.2','Luz verde'],['%Q0.3','Luz laranja'],['%Q0.4','Luz vermelha']];
-$('io').innerHTML=IOT.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="text-align:right"><span class="led${i>5?' out':''}" id="led${i}"></span></td></tr>`).join('');
-let pulseStart=0;
-function panel(){
-  const st=[IO.I[0]||performance.now()<pulseStart,IO.I[1],IO.I[2],IO.I[3],IO.I[4],IO.I[5],...IO.Q];
-  st.forEach((on,i)=>$('led'+i).classList.toggle('on',!!on));
-  $('cM').textContent=S.count.m;$('cP').textContent=S.count.p;$('cT').textContent=S.count.m+S.count.p;
-  $('state').textContent=S.es?'Emergência ativa: tudo parado. Carregue de novo para rearmar.':S.run?'Em marcha: o tapete transporta e separa as peças.':'Parado. Pronto a arrancar.';
+const pulseA=why=>{B.A=0.25;log(why)};
+const isOpen=()=>P.L>=0.97&&P.R>=0.97;
+function car(dt){
+  const sp=160,m=CAR.mode;if(m==='hidden'||m==='parked')return;
+  const go=t=>{const d=t-CAR.c,s=Math.sign(d)*Math.min(Math.abs(d),sp*dt);CAR.c+=s;CAR.dist+=s;return Math.abs(t-CAR.c)<0.5};
+  const nudge=()=>{CAR.wait+=dt;if(CAR.wait>4&&(X[0]||X[6])&&!EMERG){CAR.wait=0;pulseA('Condutor volta a carregar no comando')}};
+  if(m==='in-app'){if(go(130)){CAR.mode='in-wait';CAR.wait=0;log('Carro parado à entrada, a cortar o feixe')}}
+  else if(m==='in-wait'){if(isOpen()){CAR.mode='in-go';log('Portão aberto: o carro entra')}else nudge()}
+  else if(m==='in-go'){if(go(-250)){CAR.mode='parked';log('Carro estacionado dentro')}}
+  else if(m==='out-app'){if(go(-185)){CAR.mode='out-wait';CAR.wait=0;if(!isOpen()&&!(X[1]||X[2]))pulseA('Condutor carrega no comando para sair')}}
+  else if(m==='out-wait'){if(isOpen()){CAR.mode='out-go';log('Portão aberto: o carro sai')}else nudge()}
+  else if(m==='out-go'){if(go(640)){CAR.mode='hidden';log('Carro saiu para a rua')}}
 }
-let last=performance.now(),acc=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt*S.spd);render(dt);acc+=dt;if(acc>.1){acc=0;panel()}requestAnimationFrame(loop)}
+$('cIn').addEventListener('click',()=>{if(CAR.mode!=='hidden')return;CAR.mode='in-app';CAR.c=640;CAR.wait=0;
+  log('Carro a chegar da rua');if(X[0]||X[6])pulseA('Condutor carrega no comando (ABRIR)')});
+$('cOut').addEventListener('click',()=>{if(CAR.mode!=='parked')return;CAR.mode='out-app';log('Carro a sair (marcha-atrás)')});
 
-/* ---------- comandos ---------- */
-$('bStart').addEventListener('click',()=>{if(!S.es){S.run=true;pulseStart=performance.now()+300}});
-$('bStop').addEventListener('click',()=>{S.run=false});
-$('bEs').addEventListener('click',e=>{S.es=!S.es;if(S.es)S.run=false;e.currentTarget.setAttribute('aria-pressed',S.es);e.currentTarget.textContent=S.es?'Rearmar emergência':'Emergência'});
-$('hT').addEventListener('click',()=>setHeight(17.4));$('hP').addEventListener('click',()=>setHeight(47.4));
-$('spd').addEventListener('input',e=>{S.spd=e.target.value/100;$('spdO').textContent=S.spd.toLocaleString('pt-PT',{maximumFractionDigits:1})+'×'});
-$('lab').addEventListener('change',e=>{S.lab=e.target.checked});
-$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-if(ok)controls.addEventListener('start',()=>{camTw.on=false});
-const ro=new ResizeObserver(()=>{if(!ok)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});ro.observe(stage);
-setHeight(17.4);setView('geral',true);
-if(!reduce){S.run=true}
-panel();requestAnimationFrame(loop);
+function ui(){
+  io.forEach(r=>{const v=r[0]=='i'?I[r[1]]:Q[r[1]];$(r[0]+r[1]).classList.toggle('on',!!v);$('v'+r[0]+r[1]).textContent=v?'1':'0'});
+  $('aw0').textContent=$('sP').value;$('aw1').textContent=$('sT').value;
+  X.forEach((v,i)=>$('x'+i).classList.toggle('on',!!v));
+  const n=X.indexOf(1);$('chip').textContent=`X${n} · ${steps[n]}`;
+  const t=[];
+  if(X[1]||X[4])t.push(`Pré-aviso: ${Math.max(0,TM.TM0.p-TM.TM0.acc).toFixed(1)} s`);
+  if(X[3])t.push(+$('sT').value<30?'Fecho automático desligado':(I[4]?`Fecho automático em ${Math.ceil(TM.TM1.p-TM.TM1.acc)} s`:'Feixe cortado: contagem reiniciada'));
+  if(X[2])t.push(`Vigilância abertura %TM4: ${TM.TM4.acc.toFixed(1)} / 15 s`);
+  if(X[5])t.push(`Vigilância fecho %TM5: ${TM.TM5.acc.toFixed(1)} / 15 s`);
+  t.push(`Folha esq. ${(P.L*100).toFixed(0)} % · dir. ${(P.R*100).toFixed(0)} % aberta`);
+  $('tms').innerHTML=t.join('<br>');
+  const a=$('alarm');a.className='alarm'+(EMERG||FALHA||P.crush?' on':'');
+  a.textContent=P.crush?'ENTALAMENTO! Fotocélula inibida':EMERG?'EMERGÊNCIA: desencrave e prima STOP':FALHA?'FALHA de manobra: prima STOP':'';
+  $('cIn').disabled=CAR.mode!=='hidden';$('cOut').disabled=CAR.mode!=='parked';
+}
+function sliders(){
+  const v=+$('sV').value,T=$('plc').value=='T',rpm=G.rpmMax*v/100,mm=rpm*Math.PI*2*G.r/60;
+  $('vV').textContent=v+' %';$('vVs').textContent=T?`%PWM0.R = ${v} % na saída %Q0.0 (módulo MOSFET)`:'Regulador PWM manual na linha dos motores';
+  $('kv').textContent=mm.toFixed(0);$('kr').textContent=rpm.toFixed(0);$('kt').textContent=(G.travel/mm).toFixed(1);
+  $('vP').textContent=`${((Math.floor($('sP').value/11)+10)*0.02).toFixed(2)} s/ciclo`;
+  const iw1=+$('sT').value;$('vT').textContent=iw1<30?'desligado':`${Math.floor(iw1/18)+3} s`;
+  $('vW').textContent=($('sW').value/10).toFixed(1)+' s';
+  $('dq0').textContent=T?'PWM motores (%PWM0)':'Potência motores';
+}
+['sV','sP','sT','sW','plc'].forEach(id=>$(id).addEventListener('input',sliders));
+const press=k=>{B[k]=Infinity;const e=$('b'+k);e&&e.classList.add('down')};
+const release=k=>{if(B[k]===Infinity)B[k]=0.15;const e=$('b'+k);e&&e.classList.remove('down')};
+const hold=(el,k)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();press(k)});['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>release(k)));
+  el.addEventListener('keydown',e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();press(k)}});el.addEventListener('keyup',()=>release(k))};
+hold($('bA'),'A');hold($('bF'),'F');hold($('bS'),'S');
+const emg=()=>{P.emg=!P.emg;$('bE').classList.toggle('on',P.emg);$('bE').setAttribute('aria-pressed',P.emg);if(!P.emg)log('Emergência desencravada: prima STOP para rearmar')};
+$('bE').addEventListener('click',emg);
+const bB=$('bB'),beam=v=>{P.beam=v;bB.classList.toggle('on',v)};
+bB.addEventListener('pointerdown',e=>{e.preventDefault();beam(true)});['pointerup','pointerleave','pointercancel'].forEach(t=>bB.addEventListener(t,()=>beam(false)));
+$('bO').addEventListener('click',()=>{if(!P.obst&&(P.L<40/G.travel||P.R<40/G.travel)){log('Não há espaço: abra o portão antes de pôr a caixa');return}
+  P.obst=!P.obst;$('bO').classList.toggle('on',P.obst);$('bO').textContent=P.obst?'Retirar caixa':'Caixa na passagem'});
+$('inh').addEventListener('change',e=>{P.inh=e.target.checked;log(P.inh?'Fotocélula INIBIDA (demonstração)':'Fotocélula reativada')});
+const keys={a:'A',f:'F',s:'S'};
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)||e.repeat)return;const k=e.key.toLowerCase();
+  if(keys[k])press(keys[k]);if(k=='e')emg();if(k=='b')beam(true);if(k=='c'){CAR.mode==='parked'?$('cOut').click():$('cIn').click()}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keys[k])release(keys[k]);if(k=='b')beam(false)});
+
+window.SIM={P,CAR,G,get I(){return I},get Q(){return Q},get X(){return X},get emerg(){return EMERG||FALHA},press,release,emg,isBeamFree:()=>!!I[4]};
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;simT+=dt;
+  for(const k in B)if(B[k]>0&&B[k]!==Infinity)B[k]=Math.max(0,B[k]-dt);
+  scan(dt);physics(dt);car(dt);ui();if(window.render3d)window.render3d(dt);requestAnimationFrame(loop)}
+sliders();log('Sistema ligado: portão fechado, etapa X0');requestAnimationFrame(loop);
+setTimeout(()=>{if(!window.render3d){const n=$('no3d');n.style.display='grid';n.textContent='Não foi possível carregar a cena 3D (three.js). Os controlos e o autómato continuam a funcionar.'}},8000);
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const S=window.SIM,fig=document.getElementById('fig');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){const n=document.getElementById('no3d');n.style.display='grid';n.textContent='Este navegador não suporta WebGL: a cena 3D não pode ser mostrada.';throw e}
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+fig.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfe3ef);scene.fog=new THREE.Fog(0xcfe3ef,2600,5200);
+const camera=new THREE.PerspectiveCamera(38,1,5,12000);camera.position.set(700,520,1000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,90,-40);controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=180;controls.maxDistance=3200;controls.maxPolarAngle=Math.PI*0.48;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7480,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(700,1400,900);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=100;sc.far=4000;sun.shadow.bias=-0.0004;scene.add(sun);
+
+// ---------- ajudantes ----------
+const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.7,metalness:0.05},o||{}));
+const box=(w,h,d,m,x,y,z,par)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=true;me.receiveShadow=true;(par||scene).add(me);return me};
+const cyl=(r,h,m,x,y,z,par,axis,seg)=>{const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||24),m);if(axis==='z')me.rotation.x=Math.PI/2;if(axis==='x')me.rotation.z=Math.PI/2;me.position.set(x,y,z);me.castShadow=true;me.receiveShadow=true;(par||scene).add(me);return me};
+const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return {t,c,g}};
+const label=(text,w,h,pw,ph,bg,fg,x,y,z,par,ry)=>{const T=tex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=`600 ${Math.round(h*0.42)}px Barlow, sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  text.split('\n').forEach((l,i,a)=>g.fillText(l,w/2,h/2+(i-(a.length-1)/2)*h*0.46))});
+  const me=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshStandardMaterial({map:T.t,roughness:0.8}));me.position.set(x,y,z);if(ry)me.rotation.y=ry;(par||scene).add(me);return me};
+
+// ---------- mesa e maquete ----------
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),mat(0xb6bcc3));floor.rotation.x=-Math.PI/2;floor.position.y=-13;floor.receiveShadow=true;scene.add(floor);
+box(1300,12,1200,mat(0xc9a77c,{roughness:0.9}),0,-6,180);
+const plane=(w,d,c,x,z,y)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(c,{roughness:0.95}));me.rotation.x=-Math.PI/2;me.position.set(x,y||0.6,z);me.receiveShadow=true;scene.add(me);return me};
+plane(1300,700,0x4f5459,0,430);           // rua
+plane(1300,70,0xb9b4aa,0,45);             // passeio
+plane(1300,380,0x7ea35a,0,-230);          // jardim
+plane(240,380,0xa89f90,0,-230,0.9);       // entrada em gravilha
+for(let z=120;z<770;z+=90)plane(8,45,0xf2f2f2,0,z,0.8); // traço na rua
+
+// muros com tijolo
+const brick=tex(256,128,(g,w,h)=>{g.fillStyle='#d8c3a0';g.fillRect(0,0,w,h);g.strokeStyle='#b49b77';g.lineWidth=3;
+  for(let r=0;r<4;r++){g.beginPath();g.moveTo(0,r*32);g.lineTo(w,r*32);g.stroke();for(let c=0;c<5;c++){const x=c*64+(r%2?32:0);g.beginPath();g.moveTo(x,r*32);g.lineTo(x,r*32+32);g.stroke()}}});
+brick.t.wrapS=brick.t.wrapT=THREE.RepeatWrapping;brick.t.repeat.set(3,1.4);
+const wallM=mat(0xffffff,{map:brick.t,roughness:0.95});
+box(390,110,20,wallM,-455,55,0);box(390,110,20,wallM,455,55,0);
+box(394,8,26,mat(0xb9a789),-455,114,0);box(394,8,26,mat(0xb9a789),455,114,0);
+// pilares
+const pilM=mat(0xd2d5da);
+[-240,240].forEach(x=>{box(40,240,40,pilM,x,120,0);box(50,8,50,mat(0xa9adb3),x,244,0)});
+// carril (cantoneira) e batentes
+box(1110,6,6,mat(0x9aa1a8,{metalness:0.6,roughness:0.35}),0,3,-28);
+[-512,512].forEach(x=>box(8,14,12,mat(0x222222),x,7,-28));
+
+// ---------- folhas ----------
+const leafM=mat(0x3d4650,{metalness:0.35,roughness:0.5}),barM=mat(0x56616c,{metalness:0.35,roughness:0.5}),rackM=mat(0xece6d2),wheelM=mat(0x1d1d1d);
+const crushM=mat(0xc0392b);
+function makeLeaf(){
+  const g=new THREE.Group(),parts=[];
+  const add=me=>{parts.push(me);return me};
+  add(box(270,8,6,leafM,0,24,0,g));add(box(270,8,6,leafM,0,176,0,g));add(box(8,160,6,leafM,-131,100,0,g));add(box(8,160,6,leafM,131,100,0,g));add(box(270,5,6,leafM,0,100,0,g));
+  for(let i=0;i<13;i++)add(box(4,146,4,barM,-114+i*19,100,0,g));
+  box(270,6,6,rackM,0,37,-6,g);
+  const teeth=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,2.2,6),rackM,86);const o=new THREE.Object3D();
+  for(let i=0;i<86;i++){o.position.set(-133.5+i*Math.PI,32.9,-6);o.updateMatrix();teeth.setMatrixAt(i,o.matrix)}g.add(teeth);
+  const wheels=[-95,95].map(x=>{const w=cyl(7,4,wheelM,x,13,0,g,'z');box(16,10,10,leafM,x,22,0,g);return w});
+  g.position.z=-28;scene.add(g);return {g,parts,wheels};
+}
+const LL=makeLeaf(),LR=makeLeaf();
+
+// ---------- motores, pinhões, fins de curso, guias ----------
+function pinion(par){const g=new THREE.Group();const m=mat(0xe3e3e3,{metalness:0.2});
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(9,9,6,24),m);core.rotation.x=Math.PI/2;g.add(core);
+  for(let i=0;i<20;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(1.6,2.6,6),m);const a=i*Math.PI/10;t.position.set(Math.cos(a)*10.2,Math.sin(a)*10.2,0);t.rotation.z=a-Math.PI/2;g.add(t)}
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(3,3,8,12),mat(0x333333));hub.rotation.x=Math.PI/2;g.add(hub);par.add(g);return g}
+const motors=[-1,1].map(s=>{const x=s*245;
+  box(52,4,70,mat(0x8a939c,{metalness:0.6}),x,2,-70);
+  const can=cyl(18.5,62,mat(0x9ea6ae,{metalness:0.7,roughness:0.35}),x,23,-72,scene,'z');
+  const body=cyl(17,40,mat(0x2c3a4a,{metalness:0.4}),x,23,-122,scene,'z');
+  const p=pinion(scene);p.position.set(x,23,-34);
+  const fc=[48,60].map(y=>box(20,9,10,mat(0x222222),x+s*42,y,-42));
+  return {p,body,fc}});
+const guideM=mat(0x777f88,{metalness:0.5});
+[-240,240].forEach(x=>{box(26,6,30,guideM,x,190,-32);cyl(5,10,mat(0xeeeeee),x,180,-22);cyl(5,10,mat(0xeeeeee),x,180,-35)});
+
+// ---------- fotocélula, lâmpada, caixa ----------
+[-1,1].forEach(s=>{box(14,30,14,mat(0x1e1e1e),s*211,40,0);box(2,10,10,mat(0x550000,{emissive:0x330000}),s*203.5,42,0)});
+const beamM=new THREE.MeshBasicMaterial({color:0x2ecc71,transparent:true,opacity:0.35});
+const beamMesh=cyl(1.4,406,beamM,0,42,0,scene,'x',8);beamMesh.castShadow=false;
+cyl(10,6,mat(0x333333),-240,251,0);
+const lampM=mat(0xb07a00,{emissive:0x000000,roughness:0.3,transparent:true,opacity:0.95});
+const dome=new THREE.Mesh(new THREE.SphereGeometry(11,24,14,0,Math.PI*2,0,Math.PI/2),lampM);dome.scale.y=1.8;dome.position.set(-240,254,0);scene.add(dome);
+const lampLight=new THREE.PointLight(0xffaa00,0,700,2);lampLight.position.set(-240,275,0);scene.add(lampLight);
+const obst=box(80,70,60,mat(0xa9794b),0,35,-28);obst.visible=false;
+
+// ---------- carro ----------
+const carG=new THREE.Group();const carM=mat(0xc0392b,{metalness:0.3,roughness:0.4}),glass=mat(0x1f2a36,{metalness:0.5,roughness:0.15});
+box(160,44,280,carM,0,36,0,carG);box(140,38,150,carM,0,77,12,carG);
+box(142,28,120,glass,0,79,12,carG);box(132,26,152,glass,0,80,12,carG);
+[-1,1].forEach(s=>{box(28,10,4,mat(0xfff3b0,{emissive:0x806f20}),s*52,40,-141,carG);box(30,9,4,mat(0xff4d4d,{emissive:0x551111}),s*52,44,141,carG)});
+const carWheels=[];[-1,1].forEach(sx=>[-1,1].forEach(sz=>carWheels.push(cyl(17,16,wheelM,sx*76,17,sz*90,carG,'x'))));
+carG.visible=false;scene.add(carG);
+
+// ---------- quadro elétrico ----------
+const Q3=new THREE.Group();Q3.position.set(-470,0,-330);scene.add(Q3);
+const encM=mat(0xe4e7ea,{roughness:0.5}),plateM=mat(0xd9d4c7),dinM=mat(0xb8bec4,{metalness:0.8,roughness:0.3}),ductM=mat(0x9ea3a8);
+box(240,20,100,mat(0x777777),0,10,0,Q3);
+box(240,300,4,encM,0,170,-48,Q3);box(4,300,100,encM,-118,170,0,Q3);box(4,300,100,encM,118,170,0,Q3);box(240,4,100,encM,0,322,0,Q3);box(240,4,100,encM,0,20,0,Q3);
+box(224,284,3,plateM,0,170,-44,Q3);
+const hinge=new THREE.Group();hinge.position.set(-120,170,50);hinge.rotation.y=-1.95;Q3.add(hinge);
+box(240,300,4,encM,120,0,0,hinge);label('QUADRO\nPORTÃO',256,128,90,45,'#e4e7ea','#333',150,60,2.5,hinge);
+[250,170,90].forEach(y=>box(210,7,4,dinM,0,y,-40,Q3));
+box(210,22,26,ductM,0,212,-30,Q3);box(210,22,26,ductM,0,130,-30,Q3);box(210,22,26,ductM,0,48,-30,Q3);
+box(22,240,26,ductM,-100,150,-30,Q3);
+// fila 1: disjuntor, fusíveis, fonte
+const modM=mat(0xf4f4f4);
+box(36,80,58,modM,-70,250,-12,Q3);box(10,14,8,mat(0x222222),-70,262,18,Q3);label('C6 2P',64,32,30,14,'#f4f4f4','#333',-70,232,17.2,Q3);
+[-36,-18].forEach((x,i)=>{box(17,72,55,mat(0x6d747c),x,250,-14,Q3);label(i?'F2\n1A':'F1\n2A',48,64,14,20,'#6d747c','#fff',x,255,13.6,Q3)});
+box(70,82,56,mat(0xc6ccd2,{metalness:0.6,roughness:0.35}),40,250,-13,Q3);label('24 V DC\n2,5 A',128,96,48,34,'#c6ccd2','#222',40,252,15.2,Q3);
+const psuLed=box(5,5,3,mat(0x2ecc71,{emissive:0x1f9d55}),66,280,16,Q3);
+// fila 2: TM221 com LEDs reais
+const plcT=tex(512,384,()=>{});const plcFace=new THREE.MeshStandardMaterial({map:plcT.t,roughness:0.6});
+const plcBody=box(118,92,70,modM,-36,170,-5,Q3);
+const plcFront=new THREE.Mesh(new THREE.PlaneGeometry(118,92),plcFace);plcFront.position.set(-36,170,30.2);Q3.add(plcFront);
+let plcKey='';
+function drawPLC(){const g=plcT.g,I=S.I,Q=S.Q,ver=document.getElementById('plc').value;
+  const key=I.join('')+Q.join('')+ver+(S.emerg?1:0);if(key===plcKey)return;plcKey=key;
+  g.fillStyle='#f3f3f1';g.fillRect(0,0,512,384);g.fillStyle='#3a8f3a';g.fillRect(0,0,512,40);
+  g.fillStyle='#fff';g.font='600 26px Barlow, sans-serif';g.textBaseline='middle';g.fillText('Schneider Electric',14,21);
+  g.fillStyle='#222';g.font='700 34px Barlow, sans-serif';g.fillText('Modicon M221',18,74);g.font='500 26px Barlow, sans-serif';g.fillText(ver=='T'?'TM221CE16T':'TM221CE16R',18,108);
+  const led=(x,y,on,c,t)=>{g.fillStyle=on?c:'#c9cbc9';g.fillRect(x,y,20,14);g.fillStyle='#444';g.font='500 16px Barlow, sans-serif';g.textAlign='center';g.fillText(t,x+10,y+28);g.textAlign='left'};
+  g.fillStyle='#555';g.font='600 18px Barlow, sans-serif';g.fillText('IN',18,166);g.fillText('OUT',18,240);
+  for(let i=0;i<9;i++)led(70+i*44,158,I[i],'#27c24c',String(i));
+  for(let i=0;i<7;i++)led(70+i*44,232,Q[i],'#ff9f1c',String(i));
+  led(330,72,1,'#27c24c','PWR');led(380,72,1,'#27c24c','RUN');led(430,72,0,'#e23','ERR');
+  g.fillStyle='#d9d9d6';g.fillRect(0,300,512,84);g.fillStyle='#777';for(let i=0;i<14;i++){g.beginPath();g.arc(30+i*34,342,9,0,7);g.fill()}
+  plcT.t.needsUpdate=true}
+// módulo de relés
+box(80,58,6,mat(0x1d4f91),58,170,-28,Q3);
+const relayLeds=[];for(let i=0;i<4;i++){box(15,22,17,mat(0x2f6ad1),30+i*19,174,-16,Q3);relayLeds.push(box(4,4,3,mat(0x330000,{emissive:0x000000}),30+i*19,150,-23,Q3))}
+label('KA1  KA2  KA3  KA4',256,32,74,9,'#1d4f91','#fff',58,193,-24.8,Q3);
+// fila 3: regulador PWM e bornes
+box(48,34,6,mat(0x1b6e3a),-60,92,-30,Q3);cyl(6,10,mat(0x2b6cff),-60,92,-22,Q3,'z');label(document.getElementById('plc').value=='T'?'MOSFET':'PWM',64,24,28,10,'#1b6e3a','#fff',-60,80,-26.8,Q3);
+for(let i=0;i<20;i++)box(5,44,30,mat(i%5==4?0x3d8b37:(i%2?0x3a6fd1:0x9aa0a6)),-10+i*6.2,90,-24,Q3);
+// botoneira 3D
+const BT=new THREE.Group();BT.position.set(-300,0,-330);scene.add(BT);
+box(10,170,10,mat(0x6d747c),0,85,0,BT);box(64,170,48,mat(0xf0c419,{roughness:0.5}),0,185,8,BT);
+const btns={};const mkBtn=(k,c,y,r)=>{const b=cyl(r,10,mat(c,{roughness:0.35}),0,y,34,BT,'z');b.userData.btn=k;btns[k]={m:b,z:34};return b};
+mkBtn('A',0x1f9d55,245,10);mkBtn('F',0x2b2f36,215,10);mkBtn('S',0xd62828,185,10);
+cyl(15,6,mat(0xf2b705),0,135,33,BT,'z');const mushB=cyl(16,14,mat(0xc1121f,{roughness:0.3}),0,135,40,BT,'z');mushB.userData.btn='E';btns.E={m:mushB,z:40};
+label('ABRIR',96,32,26,8,'#f0c419','#111',0,258,32.2,BT);label('FECHAR',96,32,26,8,'#f0c419','#111',0,228,32.2,BT);label('STOP',96,32,26,8,'#f0c419','#111',0,198,32.2,BT);
+
+// cabos
+const cable=(pts)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));const me=new THREE.Mesh(new THREE.TubeGeometry(c,60,2.4,8,false),mat(0x161616,{roughness:0.6}));me.castShadow=true;scene.add(me)};
+cable([[-245,6,-150],[-300,4,-220],[-400,4,-290],[-450,22,-330]]);
+cable([[245,6,-150],[200,4,-250],[-100,4,-300],[-420,22,-335]]);
+cable([[-240,4,-24],[-300,4,-120],[-420,4,-260],[-490,22,-330]]);
+cable([[-300,40,-330],[-360,30,-330],[-420,24,-330]]);
+
+// ---------- câmara: vistas ----------
+const views={geral:[[700,520,1000],[0,90,-40]],rua:[[0,240,1150],[0,100,0]],dentro:[[-150,330,-1050],[0,100,-20]],motor:[[-150,125,-120],[-245,30,-36]],quadro:[[-330,320,90],[-460,170,-330]]};
+let tw=null;
+document.querySelectorAll('.views button').forEach(b=>b.addEventListener('click',()=>{const v=views[b.dataset.v];tw={t:0,p0:camera.position.clone(),q0:controls.target.clone(),p1:new THREE.Vector3(...v[0]),q1:new THREE.Vector3(...v[1])}}));
+
+// ---------- clique na botoneira 3D ----------
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let held=null;
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(Object.values(btns).map(b=>b.m),false)[0];if(!hit)return;const k=hit.object.userData.btn;controls.enabled=false;
+  if(k==='E'){S.emg()}else{S.press(k);held=k}});
+addEventListener('pointerup',()=>{if(held){S.release(held);held=null}controls.enabled=true});
+
+// ---------- tamanho ----------
+function size(){const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(size).observe(fig);size();
+
+// ---------- desenho por frame ----------
+let lastCrush=null;
+window.render3d=(dt)=>{
+  const P=S.P,Q=S.Q,I=S.I;
+  LL.g.position.x=-135-230*P.L;LR.g.position.x=135+230*P.R;
+  LL.wheels.forEach(w=>w.rotation.y=P.distL/7);LR.wheels.forEach(w=>w.rotation.y=-P.distR/7);
+  motors[0].p.rotation.z=-P.distL/10;motors[1].p.rotation.z=P.distR/10;
+  if(lastCrush!==P.crush){lastCrush=P.crush;[LL,LR].forEach(L=>L.parts.forEach((m,i)=>m.material=P.crush?crushM:(i<5?leafM:barM)))}
+  motors[0].fc[0].material.color.setHex(P.L<=0?0xe63946:0x222222);motors[0].fc[1].material.color.setHex(P.L>=1?0xe63946:0x222222);
+  motors[1].fc[0].material.color.setHex(P.R<=0?0xe63946:0x222222);motors[1].fc[1].material.color.setHex(P.R>=1?0xe63946:0x222222);
+  const run=[Q[1]||Q[2],Q[3]||Q[4]];motors.forEach((m,i)=>m.body.material.color.setHex(run[i]?0x3d6fb0:0x2c3a4a));
+  const free=S.isBeamFree();beamM.color.setHex(free?0x2ecc71:0xff2a2a);beamM.opacity=free?0.3:0.85;
+  const on=Q[5];lampM.color.setHex(on?0xffc300:0xb07a00);lampM.emissive.setHex(on?0xff9900:0x000000);lampLight.intensity=on?30000:0;
+  obst.visible=P.obst;
+  const C=S.CAR;carG.visible=C.mode!=='hidden';carG.position.set(0,0,C.c);carWheels.forEach(w=>w.rotation.x=-C.dist/17);
+  relayLeds.forEach((l,i)=>{const v=Q[i+1];l.material.color.setHex(v?0xff3030:0x330000);l.material.emissive.setHex(v?0xff0000:0x000000)});
+  ['A','F','S'].forEach((k,i)=>{btns[k].m.position.z=btns[k].z-((k==='A'?I[0]:k==='F'?I[1]:!I[2])?4:0)});
+  btns.E.m.position.z=btns.E.z-(I[3]?0:6);
+  drawPLC();
+  if(tw){tw.t=Math.min(1,tw.t+dt/1.1);const e=tw.t<.5?2*tw.t*tw.t:1-Math.pow(-2*tw.t+2,2)/2;camera.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.q0,tw.q1,e);if(tw.t>=1)tw=null}
+  controls.update();renderer.render(scene,camera);
+};
+document.getElementById('no3d').style.display='none';
 }
 </script>
 </body>
