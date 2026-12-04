@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
-.band{padding:clamp(14px,3vw,32px) max(4vw,14px)}
+.band{padding:clamp(10px,1.6vw,20px) max(2vw,12px)}
 .wrap{max-width:1240px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -25,12 +25,17 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
 </head>
 <body>
 <style>
-.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between;margin-bottom:12px}
-.top h1{font-size:clamp(26px,4vw,42px);text-wrap:balance}
-.top p{margin:4px 0 0;color:var(--mute);max-width:72ch}
+.top{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:end;justify-content:space-between;margin-bottom:10px}
+.top h1{font-size:clamp(22px,2.6vw,32px);text-wrap:balance}
+.top p{margin:2px 0 0;color:var(--mute);max-width:90ch;font-size:14px}
 .ver{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
 .ver select{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
-.fig{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#cfe3ef;height:clamp(340px,56vw,640px);touch-action:none}
+.wrap.wide{max-width:1680px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;height:calc(100vh - 120px);min-height:540px}
+.stage{display:flex;flex-direction:column;min-height:0}
+.side{overflow-y:auto;min-height:0;padding-right:6px;overscroll-behavior:contain}
+.fig{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#cfe3ef;flex:1;min-height:0;touch-action:none}
+@media(max-width:900px){.app{display:block;height:auto;min-height:0}.stage{position:sticky;top:0;z-index:5;background:var(--bg);height:46vh;padding-bottom:8px}.stage .legend{display:none}.side{overflow:visible;padding:0;margin-top:6px}}
 .fig canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .alarm{position:absolute;left:12px;top:12px;display:none;background:var(--red);color:#fff;font:700 clamp(14px,2.2vw,18px) "Barlow Condensed",sans-serif;padding:6px 12px;border-radius:6px;max-width:calc(100% - 24px);z-index:2}
 .alarm.on{display:block}
@@ -42,7 +47,7 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
 .legend{font-size:13px;color:var(--mute);margin-top:6px}
 @media(max-width:600px){.views{max-width:100%;left:10px;right:10px;top:auto;bottom:52px;justify-content:flex-start}.views button{min-height:34px;font-size:13px}}
 </style>
-<div class="band"><div class="wrap">
+<div class="band"><div class="wrap wide">
   <div class="top">
     <div>
       <h1>Portão de duas folhas em 3D, com quadro TM221</h1>
@@ -52,6 +57,7 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
       <select id="plc"><option value="R">TM221CE16R (relés)</option><option value="T">TM221CE16T (transístor + %PWM0)</option></select>
     </label>
   </div>
+  <div class="app"><div class="stage">
   <div class="fig" id="fig">
     <div class="no3d" id="no3d">A carregar a cena 3D…</div>
     <div class="alarm" id="alarm"></div>
@@ -61,22 +67,24 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
     <div class="chip" id="chip">X0 · Repouso / fechado</div>
   </div>
   <div class="legend">Arraste para rodar · roda do rato ou dois dedos para aproximar · botão direito ou três dedos para deslocar · pode carregar nos botões da botoneira 3D. Teclado: A abrir · F fechar · S stop · E emergência · B feixe · C carro.</div>
-</div></div>
+  </div>
+<aside class="side" aria-label="Comandos e regulações">
 
 <style>
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.card h2{font-size:22px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:20px;margin-bottom:8px}
 .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;justify-items:center;text-align:center}
-.pb{width:72px;height:72px;border-radius:50%;border:5px solid #9aa3ad;cursor:pointer;font:700 13px "Barlow Condensed",sans-serif;color:#fff;box-shadow:0 4px 0 #0004,inset 0 -6px 10px #0003;touch-action:manipulation;user-select:none}
+.pb{width:64px;height:64px;border-radius:50%;border:5px solid #9aa3ad;cursor:pointer;font:700 12px "Barlow Condensed",sans-serif;color:#fff;box-shadow:0 4px 0 #0004,inset 0 -6px 10px #0003;touch-action:manipulation;user-select:none}
 .pb:active,.pb.down{transform:translateY(3px);box-shadow:0 1px 0 #0004,inset 0 4px 10px #0004}
 .pb:focus-visible,.tg:focus-visible,.mush:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
 .pb.o{background:var(--grn)}.pb.c{background:#3b4450}.pb.s{background:var(--red)}
 .cap{font-size:13px;color:var(--mute);line-height:1.25;margin-top:4px}
 .emg{grid-column:1/-1;display:flex;align-items:center;gap:14px;margin-top:6px;justify-self:stretch;justify-content:center}
-.mush{flex:none;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff6b6b,#b00000 70%);border:9px solid var(--yel);cursor:pointer;box-shadow:0 6px 0 #0005;font:700 12px "Barlow Condensed",sans-serif;color:#fff}
+.mush{flex:none;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff6b6b,#b00000 70%);border:9px solid var(--yel);cursor:pointer;box-shadow:0 6px 0 #0005;font:700 12px "Barlow Condensed",sans-serif;color:#fff}
 .mush.on{transform:translateY(5px) scale(.96);box-shadow:0 1px 0 #0005}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .tg{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 .tg.on{background:var(--yel);color:#1b1f24;border-color:#c99700}
 .tg:disabled{opacity:.45;cursor:not-allowed}
@@ -102,13 +110,12 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
 .led{display:inline-block;width:12px;height:12px;border-radius:50%;background:#7a838d55;border:1px solid #0003}
 .led.on{background:#2ecc71;box-shadow:0 0 6px #2ecc71}
 .led.q.on{background:#ff9f1c;box-shadow:0 0 6px #ff9f1c}
-.log{max-height:340px;overflow:auto;font-size:14px}
+.log{max-height:220px;overflow:auto;font-size:14px}
 .log div{border-bottom:1px dashed var(--line);padding:2px 0}
 .log span{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:8px}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;font-size:13px;color:var(--mute)}
 .kpi b{display:block;font:700 20px "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
 </style>
-<div class="band" style="padding-top:0"><div class="wrap">
 <div class="grid">
   <section class="card">
     <h2>Botoneira</h2>
@@ -154,6 +161,7 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
 
   <section class="card"><h2>Registo de eventos</h2><div class="log" id="log" aria-live="polite"></div></section>
 </div>
+</aside></div>
 </div></div>
 
 <script>
