@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tapete rolante com PLC M221</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderno de projeto de um formando de automação: prático, medidas reais, peças que se compram
+   IDEA: a maquete de oficina, vista em 3D, a funcionar como o PLC a vai comandar
+   PICTURE: tapete de 90 cm em perfil de alumínio, rolos de PVC, sensores, desviador e quadro com o M221
+   COLOUR and TYPE: alumínio, tela preta, PVC cinzento, verde Schneider-ish evitado; acento laranja de segurança; Archivo
+   LAYOUT: palco 3D grande com painel de comando e mapa de E/S ao lado; abaixo lista de material e ligações */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f2f4f6,#171b21);--ink:light-dark(#15191e,#e9ecef);--mute:light-dark(#566170,#9aa5b1);--line:light-dark(#d5dbe1,#2a323c);--acc:light-dark(#d9480f,#ff8a3d);--go:light-dark(#2b8a3e,#51cf66);--stop:light-dark(#c92a2a,#ff6b6b);--stage:#1a1f26}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:32px;margin-bottom:12px}h3{font-size:18px;margin-bottom:8px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:18px}header p{max-width:70ch;color:var(--mute);font-size:17px;margin:10px 0 0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.fig{position:relative;min-height:600px;background:var(--stage);border-radius:14px;overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.views{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+.views button{background:rgba(12,15,19,.75);color:#fff;border-color:rgba(255,255,255,.2)}
+.views button[aria-pressed=true]{background:#fff;color:#111}
+.hint{position:absolute;right:12px;bottom:10px;color:#8b97a4;font-size:13px;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;font:600 12.5px Archivo,sans-serif;color:#fff;white-space:nowrap;background:rgba(10,13,17,.74);border-left:3px solid var(--c,#ff8a3d);padding:2px 7px;border-radius:0 5px 5px 0;transform:translate(-9999px,0)}
+.lbl::before{content:"";position:absolute;left:-7px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--c,#ff8a3d)}
+.fallback{position:absolute;inset:0;display:none;place-items:center;color:#cdd5dd;padding:24px;text-align:center}
+.panel{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--card);border-radius:14px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:500 15px Archivo,sans-serif;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bgo{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}.bst{background:var(--stop);border-color:var(--stop);color:#fff;font-weight:600}
+.bes{background:#ffd43b;border-color:#e0a800;color:#7a0000;font-weight:700}.bes[aria-pressed=true]{background:#c92a2a;color:#fff;border-color:#c92a2a}
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.cnt b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.cnt span{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+.io td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.led{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--line);vertical-align:-1px}.led.on{background:var(--go);box-shadow:0 0 6px var(--go)}.led.out.on{background:var(--acc);box-shadow:0 0 6px var(--acc)}
+label.sl{display:block;font-weight:500}label.sl span{float:right;color:var(--mute)}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc);margin:0}
+.small{font-size:13px;color:var(--mute);margin:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.note{border-left:4px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0 0;max-width:80ch}
+.scroll{overflow-x:auto}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:440px}.hint{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Tapete rolante de 90 cm com separação de peças, comandado por um M221</h1>
+  <p>Proposta para o projeto final de curso, feita com componentes fáceis de encontrar: perfil de alumínio, rolos de tubo de PVC, motorredutor de 24 V e sensores industriais. Carregue em “Marcha” e veja o sensor indutivo detetar as peças metálicas e o desviador mandá-las para a caixa lateral.</p>
+</div></header>
+
+<div class="main">
+  <div class="fig" id="stage">
+    <div class="views" id="views"><button data-v="geral" aria-pressed="true">Geral</button><button data-v="motor">Rolo motor</button><button data-v="sens">Sensores</button><button data-v="desv">Desviador</button><button data-v="quadro">Quadro</button></div>
+    <div class="hint">Arraste para rodar · roda do rato para zoom</div>
+    <div class="fallback" id="fb">O navegador não conseguiu iniciar o 3D (WebGL). Experimente outro navegador.</div>
+  </div>
+  <aside class="panel">
+    <div class="box"><h3>Botoneira</h3>
+      <div class="row"><button class="bgo" id="bStart">Marcha</button><button class="bst" id="bStop">Paragem</button><button class="bes" id="bEs" aria-pressed="false">Emergência</button></div>
+      <p class="small" id="state" style="margin-top:8px">Parado. Pronto a arrancar.</p></div>
+    <div class="box"><div class="cnt"><div><b id="cM">0</b><span>metálicas</span></div><div><b id="cP">0</b><span>plásticas</span></div><div><b id="cT">0</b><span>total</span></div></div></div>
+    <div class="box"><h3>Entradas e saídas do M221</h3><table class="io" id="io"></table></div>
+    <div class="box">
+      <div class="row" style="margin-bottom:8px"><button id="hT" aria-pressed="true">Em cima da mesa (20 cm)</button><button id="hP" aria-pressed="false">Com pés (50 cm)</button></div>
+      <label class="sl" for="spd">Velocidade da simulação <span id="spdO">1×</span></label><input id="spd" type="range" min="50" max="300" value="100">
+      <label class="row" style="font-weight:500"><input type="checkbox" id="lab" checked style="width:20px;height:20px;accent-color:var(--acc)">Mostrar nomes das peças</label>
+    </div>
+  </aside>
+</div>
+
+<section class="band"><div class="wrap">
+  <h2>Medidas principais</h2>
+  <div class="grid2">
+    <div class="box"><table>
+      <tr><td>Distância entre eixos dos rolos</td><td><b>90 cm</b></td></tr>
+      <tr><td>Comprimento total da estrutura</td><td>100 cm (perfis de 1 m)</td></tr>
+      <tr><td>Largura da tela / largura interior</td><td>12 cm / 15 cm</td></tr>
+      <tr><td>Rolos</td><td>tubo PVC Ø50 mm, 13 cm de comprimento</td></tr>
+      <tr><td>Comprimento da tela fechada</td><td>2 × 90 + π × 5 ≈ 196 cm (cortar 194–195 cm)</td></tr>
+      <tr><td>Altura da tela</td><td>20 cm (mesa) ou 50 cm (com pés)</td></tr>
+      <tr><td>Velocidade</td><td>30 rpm × π × 5 cm ≈ 8 cm/s: cerca de 11 s de ponta a ponta</td></tr>
+    </table></div>
+    <div class="box"><h3>Como funciona o ciclo</h3><ol style="margin:0;padding-left:20px">
+      <li>Marcha liga o relé K1 e o motor arranca (luz verde).</li>
+      <li>O sensor fotoelétrico S1 conta as peças que entram.</li>
+      <li>O sensor indutivo S2 só deteta metal. O PLC memoriza essa peça.</li>
+      <li>Quando a peça metálica chega ao desviador, a saída Q0.1 aciona o solenoide e o braço atravessa o tapete. A peça é empurrada para a caixa lateral.</li>
+      <li>As peças plásticas seguem até ao fim. S3 conta-as quando caem na caixa final.</li>
+      <li>Paragem pára o motor (luz laranja). Emergência corta tudo (luz vermelha) até ser rearmada.</li>
+    </ol></div>
+  </div>
+
+  <h2 style="margin-top:36px">Lista de material</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Componente</th><th>Especificação</th><th>Qtd</th><th>Onde arranjar</th></tr></thead>
+    <tbody>
+      <tr><td>Perfil de alumínio V-slot 20×40</td><td>Laterais, 1000 mm</td><td>2</td><td>RatRig (fabricado em Portugal), lojas de impressão 3D e CNC</td></tr>
+      <tr><td>Perfil de alumínio V-slot 20×20</td><td>Travessas 3 × 150 mm, pórtico do sensor 2 × 80 + 1 × 210 mm, pernas 4 × 155 mm (mesa) ou 455 mm (pés)</td><td>~3 m</td><td>Idem</td></tr>
+      <tr><td>Cantoneiras, porcas em T e parafusos M5</td><td>Para unir os perfis</td><td>~40</td><td>Idem</td></tr>
+      <tr><td>Tubo de PVC Ø50 mm (esgoto)</td><td>2 rolos de 130 mm</td><td>1 troço</td><td>Leroy Merlin, AKI, Bricomarché</td></tr>
+      <tr><td>Tampas dos rolos</td><td>Encaixam no tubo, com sede para rolamento ou veio</td><td>4</td><td>Impressão 3D (escola) ou tornear em madeira/nylon</td></tr>
+      <tr><td>Veio retificado 8 mm</td><td>Rolo motor, 300 mm</td><td>1</td><td>Lojas de impressão 3D e eletrónica</td></tr>
+      <tr><td>Chumaceiras KP08</td><td>Apoiam o veio do rolo motor</td><td>2</td><td>Idem</td></tr>
+      <tr><td>Varão roscado M8 + porcas</td><td>Eixo fixo do rolo tensor e parafusos de esticar</td><td>1 m</td><td>Leroy Merlin, AKI, drogarias</td></tr>
+      <tr><td>Rolamentos 608ZZ</td><td>Dentro das tampas do rolo tensor</td><td>2</td><td>Lojas de skate, eletrónica ou rolamentos</td></tr>
+      <tr><td>Acoplamento flexível</td><td>Do veio do motor para 8 mm</td><td>1</td><td>Lojas de impressão 3D e eletrónica</td></tr>
+      <tr><td>Motorredutor 24 V DC</td><td>20–40 rpm, de preferência com sem-fim (tipo JGY370): é compacto e não recua</td><td>1</td><td>Electrofun, PTRobotics</td></tr>
+      <tr><td>Tela</td><td>PVC de 1,5–2 mm, 120 × ~1950 mm, já fechada</td><td>1</td><td>Empresas de correias transportadoras (pedir restos) ou passadeira de ginásio usada (OLX)</td></tr>
+      <tr><td>Câmara de ar de bicicleta</td><td>Forrar o rolo motor para não patinar</td><td>1</td><td>Loja de bicicletas</td></tr>
+      <tr><td>Placa de MDF 8–10 mm</td><td>Cama de deslizamento, 840 × 120 mm</td><td>1</td><td>Leroy Merlin (corte à medida)</td></tr>
+      <tr><td>Sensor fotoelétrico com refletor</td><td>24 V DC, PNP, entrada (S1) e fim (S3)</td><td>2</td><td>Lojas de material elétrico e automação</td></tr>
+      <tr><td>Sensor indutivo M12</td><td>24 V DC, PNP, alcance 4 mm (S2)</td><td>1</td><td>Idem</td></tr>
+      <tr><td>Solenoide 24 V DC de tração + braço</td><td>Braço em acrílico ou alumínio de 20 cm, com eixo vertical</td><td>1</td><td>Lojas de eletrónica (ou servo, se usar saída PWM)</td></tr>
+      <tr><td>Fonte de alimentação 24 V DC</td><td>Calha DIN, 2,5–5 A</td><td>1</td><td>Lojas de material elétrico</td></tr>
+      <tr><td>Relés de interface 24 V DC</td><td>K1 motor, K2 solenoide</td><td>2</td><td>Idem</td></tr>
+      <tr><td>Botões de 22 mm</td><td>Verde NA, vermelho NF, emergência em cogumelo NF com rearme</td><td>3</td><td>Idem</td></tr>
+      <tr><td>Coluna de sinalização 24 V</td><td>Verde, laranja, vermelho</td><td>1</td><td>Idem / lojas online</td></tr>
+      <tr><td>Caixa de quadro com calha DIN</td><td>Para o M221, a fonte e os relés</td><td>1</td><td>Leroy Merlin, lojas de material elétrico</td></tr>
+      <tr><td>PLC Schneider M221</td><td>Da escola</td><td>1</td><td>—</td></tr>
+    </tbody></table></div>
+
+  <h2 style="margin-top:36px">Ligações ao M221</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Endereço</th><th>Ligado a</th><th>Tipo</th><th>Função</th></tr></thead>
+    <tbody>
+      <tr><td>%I0.0</td><td>Botão verde</td><td>NA</td><td>Marcha</td></tr>
+      <tr><td>%I0.1</td><td>Botão vermelho</td><td>NF</td><td>Paragem</td></tr>
+      <tr><td>%I0.2</td><td>Emergência (contacto auxiliar)</td><td>NF</td><td>Informa o PLC da emergência</td></tr>
+      <tr><td>%I0.3</td><td>S1 fotoelétrico (entrada)</td><td>PNP</td><td>Conta peças que entram</td></tr>
+      <tr><td>%I0.4</td><td>S2 indutivo</td><td>PNP</td><td>Deteta peça metálica</td></tr>
+      <tr><td>%I0.5</td><td>S3 fotoelétrico (fim)</td><td>PNP</td><td>Conta peças plásticas</td></tr>
+      <tr><td>%Q0.0</td><td>Relé K1</td><td>24 V</td><td>Motor do tapete</td></tr>
+      <tr><td>%Q0.1</td><td>Relé K2</td><td>24 V</td><td>Solenoide do desviador</td></tr>
+      <tr><td>%Q0.2 / %Q0.3 / %Q0.4</td><td>Coluna de sinalização</td><td>24 V</td><td>Verde, laranja, vermelho</td></tr>
+    </tbody></table></div>
+  <div class="note"><strong>Segurança:</strong> o botão de emergência não deve depender só do PLC. Um contacto NF do cogumelo deve cortar diretamente a alimentação de 24 V do motor e do solenoide (por exemplo, na alimentação comum de K1 e K2). O segundo contacto vai à entrada %I0.2, para o programa saber o que aconteceu.</div>
+  <p class="small" style="margin-top:14px">Se o seu M221 tiver saídas a transístor (referências terminadas em T), use sempre os relés de interface, porque essas saídas dão pouca corrente. Nos modelos com saídas a relé (terminados em R), confirme a corrente máxima no manual antes de ligar o motor diretamente.</p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- estado ---------- */
+const S={run:false,es:false,spd:1,beltPos:0,Hr:17.4,count:{m:0,p:0},spawnT:1.5,flapA:0,lab:true};
+const IO={I:[false,false,false,false,false,false],Q:[false,false,false,false,false]};
+const XP=6,ZP=-7.2,FL=20,FA=40*Math.PI/180,V=8; /* desviador; velocidade cm/s */
+const pieces=[];const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+let ok=typeof THREE!=='undefined',renderer=null,scene,camera,controls,conv,legs,rollD,rollI,beltTex,flap,beamS1,beamS3,ledS=[],plcLed=[],tower=[],pieceGeo={},pieceMat={},anchors=[],camTw={on:false,p:null,t:null},sensorTip=null,groundMesh;
+if(ok){try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){ok=false}}
+if(!ok)$('fb').style.display='grid';
+
+if(ok){
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1f26);
+camera=new THREE.PerspectiveCamera(36,1,1,2000);camera.position.set(70,80,130);
+controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(5,14,6);controls.maxPolarAngle=Math.PI*0.49;controls.minDistance=25;controls.maxDistance=320;
+scene.add(new THREE.HemisphereLight(0xe8eef5,0x30353c,0.8));
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(60,140,90);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:10,far:400});scene.add(sun);
+const fill=new THREE.DirectionalLight(0xa9c8ff,0.45);fill.position.set(-80,40,-60);scene.add(fill);
+
+const M=(c,m=.3,r=.5,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},x));
+const mAlu=M(0xb9c1c9,.75,.32),mPVC=M(0x8d959e,.1,.55),mRub=M(0x1b1d20,0,.85),mSteel=M(0xd5dade,.85,.25),mZinc=M(0x9aa1a8,.6,.4),mMDF=M(0xb08a5a,0,.8),
+  mBlk=M(0x25282c,.3,.6),mMot=M(0x3a3f46,.5,.4),mGear=M(0xc9a45c,.7,.35),mSens=M(0xe8a33d,.3,.45),mBin=M(0x2f6fb5,.05,.55),mBin2=M(0x3f8f4f,.05,.55),
+  mBox=M(0xcfd4d9,.2,.5),mPlc=M(0xe9ecef,.05,.5),mDin=M(0x9aa1a8,.7,.3),mRel=M(0x2f5fa8,.1,.5),mPsu=M(0x6c737b,.4,.45),mAcr=M(0xdff1ff,0,.1,{transparent:true,opacity:.18,depthWrite:false}),
+  mYel=M(0xffd43b,.1,.5),mFlap=M(0xe6f2ff,.0,.15,{transparent:true,opacity:.55}),mRed=M(0xd9232a,.1,.4);
+const box=(w,h,d,m,x=0,y=0,z=0,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;(p||conv).add(o);return o};
+const cyl=(r,h,m,x,y,z,axis='y',p,seg=32)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m);o.position.set(x,y,z);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;o.castShadow=o.receiveShadow=true;(p||conv).add(o);return o};
+function anchor(obj,dx,dy,dz,text,c){const o=new THREE.Object3D();o.position.set(dx,dy,dz);obj.add(o);const el=document.createElement('div');el.className='lbl';el.textContent=text;if(c)el.style.setProperty('--c',c);stage.appendChild(el);anchors.push({o,el})}
+
+/* chão / bancada */
+groundMesh=new THREE.Mesh(new THREE.BoxGeometry(260,2,170),M(0x9c7a52,0,.85));groundMesh.position.set(5,-1,15);groundMesh.receiveShadow=true;scene.add(groundMesh);
+
+conv=new THREE.Group();scene.add(conv);
+legs=new THREE.Group();scene.add(legs);
+
+/* laterais 20x40 (com ranhuras sugeridas) */
+for(const z of [-8.5,8.5]){box(100,4,2,mAlu,0,0,z);for(const y of [-1,1])box(100,0.35,0.15,mBlk,0,y,z+(z>0?1.02:-1.02));box(100,.15,.4,mBlk,0,2.02,z)}
+/* travessas e cama de MDF */
+for(const x of [-28,0,28])box(2,2,15,mAlu,x,.65,0);
+box(84,.8,12,mMDF,0,2.05,0);
+/* tela: fita fechada com textura em movimento */
+{const cv=document.createElement('canvas');cv.width=128;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#2a2d31';c.fillRect(0,0,128,64);c.strokeStyle='#3a3e44';c.lineWidth=6;for(let i=-64;i<192;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i+32,32);c.lineTo(i,64);c.stroke()}
+ beltTex=new THREE.CanvasTexture(cv);beltTex.wrapS=beltTex.wrapT=THREE.RepeatWrapping;beltTex.encoding=THREE.sRGBEncoding;
+ const Rb=2.6,L1=90,La=Math.PI*Rb,L=2*L1+2*La,N=320,pos=[],uv=[],idx=[];
+ const P=s=>{if(s<L1)return[-45+s,Rb];s-=L1;if(s<La){const a=Math.PI/2-s/Rb;return[45+Rb*Math.cos(a),Rb*Math.sin(a)]}s-=La;if(s<L1)return[45-s,-Rb];s-=L1;const a=1.5*Math.PI-s/Rb;return[-45+Rb*Math.cos(a),Rb*Math.sin(a)]};
+ for(let i=0;i<=N;i++){const s=i/N*L,[x,y]=P(Math.min(s,L-1e-6));pos.push(x,y,-6,x,y,6);uv.push(s/4,0,s/4,1);if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ const belt=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:beltTex,roughness:.8,metalness:0,side:THREE.DoubleSide}));belt.castShadow=belt.receiveShadow=true;conv.add(belt);anchor(belt,-20,2.8,-6,'Tela PVC 12 cm','#ffd27a');}
+/* rolos */
+function roller(x,drive){const g=new THREE.Group();g.position.set(x,0,0);conv.add(g);
+  const r=cyl(2.5,13,drive?mRub:mPVC,0,0,0,'z',g,40);
+  for(let i=0;i<4;i++){const m=box(0.25,0.25,13.05,drive?M(0x50555c,0,.8):mBlk,0,0,0,g);m.position.set(Math.cos(i*Math.PI/2)*2.42,Math.sin(i*Math.PI/2)*2.42,0)}
+  for(const z of [-6.6,6.6])cyl(2.3,.4,mPVC,0,0,z,'z',g);
+  return g}
+rollD=roller(45,true);rollI=roller(-45,false);
+cyl(.4,27,mSteel,45,0,1,'z');                       /* veio 8 mm rolo motor */
+cyl(.4,23,mSteel,-45,0,0,'z');                      /* varão M8 rolo tensor */
+for(const z of [-10.1,10.1]){                         /* chumaceiras KP08 */
+  box(5.6,3,.5,mZinc,45,0,z>0?9.8:-9.8);cyl(1.45,1.3,mZinc,45,0,z>0?10.7:-10.7,'z');
+  box(6,3.2,.5,mZinc,-45,0,z>0?9.8:-9.8);         /* placa tensora com rasgo */
+  box(3,.6,.55,mBlk,-45,0,z>0?9.85:-9.85);
+  cyl(.42,1,mZinc,-45,0,z>0?10.4:-10.4,'z',undefined,6);
+  cyl(.3,5,mSteel,-49,0,z>0?9.8:-9.8,'x');          /* parafuso de esticar */
+}
+anchor(rollD,0,2.6,6.5,'Rolo motor: PVC Ø50 + câmara de ar','#ffd27a');
+anchor(rollI,0,2.6,-6.5,'Rolo tensor: PVC Ø50, rolamentos 608','#ffd27a');
+anchor(conv,45,1.6,11.4,'Chumaceira KP08','#c3cad2');
+anchor(conv,-49,0,11,'Esticador (rasgo + varão M8)','#c3cad2');
+anchor(conv,0,2.4,-6,'Cama de MDF por baixo da tela','#c3cad2');
+/* motorredutor sem-fim + acoplamento + suporte */
+cyl(1,2.6,mSteel,45,0,13.6,'z');
+box(14,.4,9.5,mAlu,42,-2,14.3);
+box(4.6,3.4,3.4,mMot,45,0,16.6);cyl(.5,1,mSteel,45,0,14.6,'z');
+cyl(1.75,6.5,mMot,40.2,0,16.6,'x');cyl(1.6,.6,mGear,36.7,0,16.6,'x');
+anchor(conv,40,2,16.6,'Motorredutor 24 V, 30 rpm','#ff8a3d');
+/* pórtico + sensor indutivo */
+for(const z of [-8.5,8.5])box(2,8,2,mAlu,-10,6,z);box(2,2,19,mAlu,-10,11,0);
+cyl(.62,4.4,mSteel,-10,8,0);cyl(.8,.5,mZinc,-10,9.4,0,'y',undefined,6);
+ledS[1]=box(.5,.3,.5,M(0x332211,0,.5,{emissive:0x000000}),-10,10.3,1.2);
+anchor(conv,-10,10,0,'S2 indutivo M12 (só metal)','#ff8a3d');
+/* fotoelétricos com refletor */
+function photo(x,i,txt){box(2,2.5,2,mAlu,x,3.25,-8.5);box(2,3,1.4,mSens,x,4.1,-7.6);ledS[i]=box(.4,.4,.2,M(0x332211,0,.5,{emissive:0x000000}),x+.5,5.3,-7.6);
+  box(2,2.5,2,mAlu,x,3.25,8.5);box(1.8,1.8,.3,mRed,x,4.1,7.4);
+  const b=cyl(.07,14.8,new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.75}),x,4.1,0,'z');b.castShadow=false;anchor(conv,x,5.6,-7.6,txt,'#ff8a3d');return b}
+beamS1=photo(-36,0,'S1 fotoelétrico (entrada)');beamS3=photo(38,2,'S3 fotoelétrico (fim)');
+/* desviador com solenoide */
+cyl(.35,3.5,mSteel,XP,3.6,ZP);
+flap=new THREE.Group();flap.position.set(XP,4.05,ZP);conv.add(flap);
+{const f=new THREE.Mesh(new THREE.BoxGeometry(FL,2.6,.35),mFlap);f.position.x=FL/2;f.castShadow=true;flap.add(f);const e=new THREE.Mesh(new THREE.BoxGeometry(FL,.25,.4),M(0x4dabf7,.1,.4));e.position.set(FL/2,1.3,0);flap.add(e)}
+box(5,2.6,2.8,mBlk,XP-3,4.1,-11.2);cyl(.25,4,mSteel,XP-.5,4.1,-9.6,'z');box(6,.4,4,mAlu,XP-2,2.6,-10.6);
+anchor(conv,XP-3,5.6,-11.2,'Desviador: solenoide 24 V + braço','#4dabf7');
+/* caixas */
+function bin(x0,x1,z0,z1,yF,yT,m){const w=x1-x0,d=z1-z0,h=yT-yF,cx=(x0+x1)/2,cz=(z0+z1)/2,cy=(yF+yT)/2;
+  box(w,.4,d,m,cx,yF-.2,cz);box(w,h,.4,m,cx,cy,z0);box(w,h,.4,m,cx,cy,z1);box(.4,h,d,m,x0,cy,cz);box(.4,h,d,m,x1,cy,cz)}
+bin(14,34,12,22,-8,0,mBin);box(2,10,2,mAlu,24,-3,10.5);
+bin(44,60,-7,7,-11,-3.2,mBin2);box(3,.6,2,mAlu,48.5,-3,7.6);box(3,.6,2,mAlu,48.5,-3,-7.6);
+anchor(conv,24,0.5,22,'Caixa de peças metálicas','#74c0fc');anchor(conv,60,-3,0,'Caixa de peças plásticas','#8ce99a');
+/* quadro elétrico com M221 */
+const Q=new THREE.Group();Q.position.set(-12,0,44);scene.add(Q);
+box(34,.8,12,mBox,0,.4,0,Q);box(34,.8,12,mBox,0,25.6,0,Q);box(.8,26,12,mBox,-16.6,13,0,Q);box(.8,26,12,mBox,16.6,13,0,Q);box(34,26,.6,mBox,0,13,-5.9,Q);box(33,25,.3,mAcr,0,13,6.2,Q);
+box(31,23,.3,M(0xe9ecef,0,.7),0,13,-5.6,Q);box(31,1,.6,mDin,0,16,-5.1,Q);box(31,1,.6,mDin,0,7,-5.1,Q);
+box(5,9,6,mPsu,-11,16,-2.2,Q);const plc=box(11,9,7,mPlc,-1.5,16,-1.8,Q);
+for(let i=0;i<2;i++)box(1.8,7,5,mRel,7.5+i*2.6,16,-2.6,Q);
+box(9,6,5,M(0x5c636b,.3,.5),-6,7,-2.6,Q);
+for(let i=0;i<11;i++){const l=box(.55,.55,.2,M(0x113311,0,.5,{emissive:0x000000}),-6+i*.95,i<6?19.2:17.6,1.75,Q);if(i>=6)l.position.x=-6+(i-6)*.95;plcLed.push(l)}
+anchor(Q,-1.5,21,2,'PLC M221 · fonte 24 V · relés K1 K2','#ffd27a');
+/* coluna de sinalização */
+cyl(.6,4,mAlu,12,28,0,'y',Q);
+[[0x2fb344,0],[0xffa21f,1],[0xe03131,2]].forEach(([c,i])=>{const m=new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.85,emissive:c,emissiveIntensity:0,roughness:.3});tower.push(cyl(1.5,2.8,m,12,31.5+i*3,0,'y',Q))});
+cyl(1.5,.6,mBlk,12,40.3,0,'y',Q);
+anchor(Q,12,41,0,'Coluna de sinalização','#ffd27a');
+/* botoneira */
+const B=new THREE.Group();B.position.set(-40,0,46);scene.add(B);
+box(18,8,9,M(0xffd43b,.1,.55),0,4,0,B);
+cyl(1.1,1,M(0x2fb344,.1,.4),-5.5,8.4,0,'y',B);cyl(1.1,1,mRed,0,8.4,0,'y',B);cyl(2,.6,M(0xffd43b,.1,.4),5.5,8.2,0,'y',B);cyl(1.8,1.6,mRed,5.5,9.2,0,'y',B);
+anchor(B,0,10,0,'Botoneira: marcha, paragem, emergência','#ffd27a');
+
+/* peças */
+pieceGeo.m=new THREE.CylinderGeometry(2,2,3,28);pieceGeo.p=new THREE.BoxGeometry(3.6,3,3.6);
+pieceMat.m=M(0xd7dde3,.95,.22);pieceMat.p=[M(0x4dabf7,0,.4),M(0xffd43b,0,.4),M(0xff6b6b,0,.4),M(0x69db7c,0,.4)];
+
+legs.userData.build=()=>{while(legs.children.length)legs.remove(legs.children[0]);const H=S.Hr-2,lm=mAlu;
+  for(const x of [-40,40])for(const z of [-8.5,8.5]){const l=box(2,H-.8,2,lm,x,.8+(H-.8)/2,z,legs);cyl(1.3,.8,mRub,x,.4,z,'y',legs)}
+  if(S.Hr>30){for(const z of [-8.5,8.5])box(78,2,2,lm,0,12,z,legs);for(const x of [-40,40])box(2,2,15,lm,x,12,0,legs)}};
+}
+
+/* ---------- vistas ---------- */
+const views={geral:[[70,62,130],[5,0.5,8]],motor:[[90,14,60],[44,0,12]],sens:[[-30,34,58],[-22,3,0]],desv:[[22,40,40],[14,2,2]],quadro:[[-10,32,120],[-20,14,44]]};
+let curView='geral';
+function setView(v,instant){curView=v;if(!ok)return;const [p,t]=views[v],dy=(v==='quadro')?0:S.Hr;
+  camTw.p=new THREE.Vector3(p[0],p[1]+dy,p[2]);camTw.t=new THREE.Vector3(t[0],t[1]+dy,t[2]);camTw.on=true;if(instant){camera.position.copy(camTw.p);controls.target.copy(camTw.t);camTw.on=false}
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function setHeight(h){S.Hr=h;if(ok){conv.position.y=h;legs.userData.build()}$('hT').setAttribute('aria-pressed',h<30);$('hP').setAttribute('aria-pressed',h>30);setView(curView)}
+
+/* ---------- simulação ---------- */
+function spawn(){const metal=Math.random()<.45;let mesh=null;
+  if(ok){mesh=new THREE.Mesh(metal?pieceGeo.m:pieceGeo.p,metal?pieceMat.m:pieceMat.p[Math.floor(Math.random()*4)]);mesh.castShadow=true;conv.add(mesh)}
+  pieces.push({metal,x:-41,y:12,z:(Math.random()-.5)*3,vx:0,vy:0,vz:0,st:'drop',tag:false,mesh,rot:Math.random()*3,counted:false,bin:null,t:0})}
+function binPieces(b){return pieces.filter(p=>p.bin===b)}
+function step(dt){
+  const run=S.run&&!S.es,v=run?V:0;
+  S.beltPos+=v*dt;
+  if(run){S.spawnT-=dt;const clear=!pieces.some(p=>(p.st==='belt'||p.st==='drop')&&p.x<-22);if(S.spawnT<=0&&clear){spawn();S.spawnT=3+Math.random()*1.2}}
+  let s1=false,s2=false,s3=false;
+  for(const p of pieces){
+    if(p.st==='drop'){p.vy-=980*dt*.1;p.y+=p.vy*dt;if(p.y<=4.1){p.y=4.1;p.vy=0;p.st='belt'}}
+    else if(p.st==='belt'){p.x+=v*dt;
+      if(Math.abs(p.x+36)<2.2)s1=true;
+      if(p.metal&&Math.abs(p.x+10)<2)s2=true,p.tag=p.tag||run;
+      if(Math.abs(p.x-38)<2.2)s3=true;
+      if(S.flapA>.08&&p.x>XP-1&&p.x<XP+FL*Math.cos(S.flapA)+2.5){const zl=ZP+(p.x-XP)*Math.tan(S.flapA)+2.3/Math.cos(S.flapA);if(p.z<zl)p.z=Math.min(zl,p.z+25*dt+ (zl-p.z)*.5)}
+      if(p.z-2>6){p.st='fallS';p.vx=v*.5;p.vz=18;p.vy=0}
+      else if(p.x>46.5){p.st='fallE';p.vx=14;p.vy=2;p.vz=0}}
+    else if(p.st==='fallS'||p.st==='fallE'){p.vy-=200*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rot+=dt*3;
+      const side=p.st==='fallS',n=binPieces(side?'s':'e').length,floor=(side?-8:-11)+1.5+Math.min(n,6)*.6;
+      if(side){p.z=Math.min(p.z,20.3);p.x=cl(p.x,16,32)}else{p.x=Math.min(p.x,57.5);p.z=cl(p.z,-5,5)}
+      if(p.y<=floor&&(side?p.z>13:p.x>46)||p.y<floor-30){p.y=Math.max(p.y,floor);p.y=floor;p.st='bin';p.bin=side?'s':'e';if(side)S.count.m++;else S.count.p++;
+        const list=binPieces(p.bin);if(list.length>7){const o=list[0];o.st='gone'}}}
+  }
+  for(let i=pieces.length-1;i>=0;i--)if(pieces[i].st==='gone'){if(pieces[i].mesh)conv.remove(pieces[i].mesh);pieces.splice(i,1)}
+  const tagNear=pieces.some(p=>p.st==='belt'&&p.tag&&p.x>XP-7&&p.x<XP+FL*Math.cos(FA)+3);
+  IO.I=[false,!false,!S.es,s1,s2,s3];
+  IO.Q=[run,tagNear&&!S.es,run,!run&&!S.es,S.es];
+  const tgt=IO.Q[1]?FA:0;S.flapA+=Math.sign(tgt-S.flapA)*Math.min(Math.abs(tgt-S.flapA),dt*5);
+}
+/* ---------- desenho ---------- */
+const v3=ok?new THREE.Vector3():null;
+function render(dt){
+  if(!ok)return;
+  beltTex.offset.x=-S.beltPos/4;
+  rollD.rotation.z=-S.beltPos/2.6;rollI.rotation.z=-S.beltPos/2.6;
+  flap.rotation.y=-S.flapA;
+  for(const p of pieces)if(p.mesh){p.mesh.position.set(p.x,p.y,p.z);p.mesh.rotation.set(p.st==='fallE'||p.st==='bin'?p.rot*.3:0,p.metal?0:p.rot*.2,p.st==='fallS'?p.rot*.3:0)}
+  const emis=(m,on,c)=>{m.material.emissive.setHex(on?c:0x000000)};
+  emis(ledS[0],IO.I[3],0xff9a1f);emis(ledS[1],IO.I[4],0xff9a1f);emis(ledS[2],IO.I[5],0xff9a1f);
+  beamS1.material.color.setHex(IO.I[3]?0xffd43b:0xff3b30);beamS3.material.color.setHex(IO.I[5]?0xffd43b:0xff3b30);
+  const st=[IO.I[0],IO.I[1],IO.I[2],IO.I[3],IO.I[4],IO.I[5],IO.Q[0],IO.Q[1],IO.Q[2],IO.Q[3],IO.Q[4]];
+  plcLed.forEach((l,i)=>emis(l,st[i],i<6?0x40ff60:0xffa020));
+  tower[0].material.emissiveIntensity=IO.Q[2]?1.2:0;tower[1].material.emissiveIntensity=IO.Q[3]?1.2:0;tower[2].material.emissiveIntensity=IO.Q[4]?(0.6+0.6*Math.sin(performance.now()/150)):0;
+  if(camTw.on){const f=1-Math.exp(-dt*3);camera.position.lerp(camTw.p,f);controls.target.lerp(camTw.t,f);if(camera.position.distanceTo(camTw.p)<.2)camTw.on=false}
+  controls.update();renderer.render(scene,camera);
+  const W=stage.clientWidth,H=stage.clientHeight;
+  for(const a of anchors){a.o.getWorldPosition(v3);v3.project(camera);
+    if(!S.lab||v3.z>1||Math.abs(v3.x)>1.05||Math.abs(v3.y)>1.05){a.el.style.transform='translate(-9999px,0)';continue}
+    a.el.style.transform=`translate(${(v3.x*.5+.5)*W+8}px,${(-v3.y*.5+.5)*H-10}px)`}
+}
+const IOT=[['%I0.0','Marcha (NA)'],['%I0.1','Paragem (NF)'],['%I0.2','Emergência (NF)'],['%I0.3','S1 entrada'],['%I0.4','S2 indutivo'],['%I0.5','S3 fim'],['%Q0.0','K1 motor'],['%Q0.1','K2 solenoide'],['%Q0.2','Luz verde'],['%Q0.3','Luz laranja'],['%Q0.4','Luz vermelha']];
+$('io').innerHTML=IOT.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="text-align:right"><span class="led${i>5?' out':''}" id="led${i}"></span></td></tr>`).join('');
+let pulseStart=0;
+function panel(){
+  const st=[IO.I[0]||performance.now()<pulseStart,IO.I[1],IO.I[2],IO.I[3],IO.I[4],IO.I[5],...IO.Q];
+  st.forEach((on,i)=>$('led'+i).classList.toggle('on',!!on));
+  $('cM').textContent=S.count.m;$('cP').textContent=S.count.p;$('cT').textContent=S.count.m+S.count.p;
+  $('state').textContent=S.es?'Emergência ativa: tudo parado. Carregue de novo para rearmar.':S.run?'Em marcha: o tapete transporta e separa as peças.':'Parado. Pronto a arrancar.';
+}
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt*S.spd);render(dt);acc+=dt;if(acc>.1){acc=0;panel()}requestAnimationFrame(loop)}
+
+/* ---------- comandos ---------- */
+$('bStart').addEventListener('click',()=>{if(!S.es){S.run=true;pulseStart=performance.now()+300}});
+$('bStop').addEventListener('click',()=>{S.run=false});
+$('bEs').addEventListener('click',e=>{S.es=!S.es;if(S.es)S.run=false;e.currentTarget.setAttribute('aria-pressed',S.es);e.currentTarget.textContent=S.es?'Rearmar emergência':'Emergência'});
+$('hT').addEventListener('click',()=>setHeight(17.4));$('hP').addEventListener('click',()=>setHeight(47.4));
+$('spd').addEventListener('input',e=>{S.spd=e.target.value/100;$('spdO').textContent=S.spd.toLocaleString('pt-PT',{maximumFractionDigits:1})+'×'});
+$('lab').addEventListener('change',e=>{S.lab=e.target.checked});
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+if(ok)controls.addEventListener('start',()=>{camTw.on=false});
+const ro=new ResizeObserver(()=>{if(!ok)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});ro.observe(stage);
+setHeight(17.4);setView('geral',true);
+if(!reduce){S.run=true}
+panel();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
